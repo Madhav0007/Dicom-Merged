@@ -159,4 +159,6 @@ public interface QueryService {
     Date getLastModified(boolean ignorePatientUpdates, String studyUID, String seriesUID);
 
     List<Attributes> queryMWL(MergeMWLQueryParam queryParam);
+
+    List<String> listDistinctSendingAETs();
 }
