@@ -9,6 +9,7 @@
   /*black design*/
   --backgroundColor:rgba(28, 36, 43, 0.92);
   --backgroundHoverColor:rgba(6, 29, 47, 0.84);
+  --backgroundColorHover:rgba(6, 29, 47, 0.84);
   --backgroundColorWithoutTransparence:rgb(28, 36, 43);
   /*white design*/
   --pink:rgba(82, 36, 88, 0.85);
@@ -1326,9 +1327,9 @@ iod-form-generator{
   background: rgba(0, 0, 0, 0.63);
   color: white;
 }
-#cdk-overlay-1,#cdk-overlay-3{
+/*#cdk-overlay-1,#cdk-overlay-3{
   max-width:30%;
-}
+}*/
 .ui-datepicker {
 
   select.ui-datepicker-month{

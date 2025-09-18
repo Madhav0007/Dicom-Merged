@@ -159,10 +159,4 @@ public interface QueryService {
     Date getLastModified(boolean ignorePatientUpdates, String studyUID, String seriesUID);
 
     List<Attributes> queryMWL(MergeMWLQueryParam queryParam);
-
-    List<Object[]> findSeriesAndSopRowsByStudyInstanceUID(String studyInstanceUID);
-
-    List<String> listDistinctSendingAETs();
-
-//    List<org.dcm4chee.arc.entity.Instance> findInstancesByStudyInstanceUID(String studyInstanceUID, int offset, int limit);
 }

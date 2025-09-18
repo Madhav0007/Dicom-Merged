@@ -137,37 +137,6 @@ class QueryServiceImpl implements QueryService {
     @Inject
     private CoercionFactory coercionFactory;
 
-
-    @Override
-    public List<Object[]> findSeriesAndSopRowsByStudyInstanceUID(String studyInstanceUID) {
-        if (studyInstanceUID == null || studyInstanceUID.isEmpty()) return Collections.emptyList();
-
-        String jpql =
-                "SELECT s.seriesInstanceUID, i.sopInstanceUID " +
-                        "FROM Instance i " +
-                        "JOIN i.series s " +
-                        "JOIN s.study st " +
-                        "WHERE st.studyInstanceUID = :studyUID " +
-                        "ORDER BY s.seriesInstanceUID, i.sopInstanceUID";
-
-        TypedQuery<Object[]> q = em.createQuery(jpql, Object[].class)
-                .setParameter("studyUID", studyInstanceUID);
-        return q.getResultList();
-    }
-
-
-
-    @Override
-    public List<String> listDistinctSendingAETs() {
-        // JPQL using fully-qualified entity class name (matches what you used earlier)
-        return em.createQuery(
-                        "SELECT DISTINCT s.sendingAET FROM org.dcm4chee.arc.entity.Series s " +
-                                "ORDER BY s.sendingAET",
-                        String.class)
-                .getResultList();
-    }
-
-
     @Override
     public QueryContext newQueryContextFIND(Association as, String sopClassUID, EnumSet<QueryOption> queryOpts) {
         ApplicationEntity ae = as.getApplicationEntity();
