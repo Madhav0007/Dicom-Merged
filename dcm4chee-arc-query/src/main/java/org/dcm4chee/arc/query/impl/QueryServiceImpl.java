@@ -138,6 +138,256 @@ class QueryServiceImpl implements QueryService {
     private CoercionFactory coercionFactory;
 
 
+
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Object[]> getMwlCountsBetween(String startDateYYYYMMDD, String endDateYYYYMMDD) {
+        if (startDateYYYYMMDD == null || endDateYYYYMMDD == null) return Collections.emptyList();
+
+        String jpql =
+                "SELECT mwl.scheduledStartDate, COUNT(mwl) " +
+                        "FROM org.dcm4chee.arc.entity.MWLItem mwl " +
+                        "WHERE mwl.scheduledStartDate BETWEEN :start AND :end " +
+                        "GROUP BY mwl.scheduledStartDate " +
+                        "ORDER BY mwl.scheduledStartDate";
+
+        TypedQuery<Object[]> q = em.createQuery(jpql, Object[].class)
+                .setParameter("start", startDateYYYYMMDD)
+                .setParameter("end", endDateYYYYMMDD);
+
+        List<Object[]> rows = q.getResultList();
+        return rows == null ? Collections.emptyList() : rows;
+    }
+
+
+
+
+
+    @Override
+    public long countMwlItemsByFilters(String accessionNumber, String admissionID, String spsDate,
+                                       String startDate, String endDate, String startTime, String endTime,
+                                       String studyIuid, String modality, String institution, String department,
+                                       Integer spsStatus, String worklistLabel, String reqProcId, String spsId) {
+
+        StringBuilder jpql = new StringBuilder(
+                "SELECT COUNT(mwl) FROM org.dcm4chee.arc.entity.MWLItem mwl " +
+                        "LEFT JOIN mwl.patient p LEFT JOIN p.patientName pn WHERE 1=1"
+        );
+
+        Map<String, Object> params = new LinkedHashMap<>();
+
+        if (accessionNumber != null && !accessionNumber.isEmpty()) {
+            jpql.append(" AND mwl.accessionNumber = :accessionNumber");
+            params.put("accessionNumber", accessionNumber);
+        }
+        if (admissionID != null && !admissionID.isEmpty()) {
+            jpql.append(" AND mwl.admissionID = :admissionID");
+            params.put("admissionID", admissionID);
+        }
+        if (spsDate != null && !spsDate.isEmpty()) {
+            // scheduledStartDate is a String in MWLItem (YYYYMMDD)
+            jpql.append(" AND mwl.scheduledStartDate = :spsDate");
+            params.put("spsDate", spsDate);
+        }
+        if (startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartDate BETWEEN :startDate AND :endDate");
+            params.put("startDate", startDate);
+            params.put("endDate", endDate);
+        }
+        if (startTime != null && !startTime.isEmpty() && endTime != null && !endTime.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartTime BETWEEN :startTime AND :endTime");
+            params.put("startTime", startTime);
+            params.put("endTime", endTime);
+        }
+        if (studyIuid != null && !studyIuid.isEmpty()) {
+            jpql.append(" AND mwl.studyInstanceUID = :studyIuid");
+            params.put("studyIuid", studyIuid);
+        }
+        if (modality != null && !modality.isEmpty()) {
+            jpql.append(" AND mwl.modality = :modality");
+            params.put("modality", modality);
+        }
+        if (institution != null && !institution.isEmpty()) {
+            jpql.append(" AND mwl.institutionName = :institution");
+            params.put("institution", institution);
+        }
+        if (department != null && !department.isEmpty()) {
+            jpql.append(" AND mwl.institutionalDepartmentName = :department");
+            params.put("department", department);
+        }
+        if (spsStatus != null) {
+            // map integer -> SPSStatus enum constant name
+            SPSStatus statusEnum = mapIntToSpsStatus(spsStatus);
+            if (statusEnum != null) {
+                jpql.append(" AND mwl.status = :status");
+                params.put("status", statusEnum);
+            }
+        }
+        if (worklistLabel != null && !worklistLabel.isEmpty()) {
+            jpql.append(" AND LOWER(mwl.worklistLabel) LIKE :worklistLabel");
+            params.put("worklistLabel", "%" + worklistLabel.toLowerCase() + "%");
+        }
+        if (reqProcId != null && !reqProcId.isEmpty()) {
+            jpql.append(" AND mwl.requestedProcedureID = :reqProcId");
+            params.put("reqProcId", reqProcId);
+        }
+        if (spsId != null && !spsId.isEmpty()) {
+            jpql.append(" AND mwl.scheduledProcedureStepID = :spsId");
+            params.put("spsId", spsId);
+        }
+
+        TypedQuery<Long> q = em.createQuery(jpql.toString(), Long.class);
+        for (Map.Entry<String, Object> e : params.entrySet()) q.setParameter(e.getKey(), e.getValue());
+
+        Long count = q.getSingleResult();
+        return count == null ? 0L : count;
+    }
+
+    // -------------------------
+// queryMwlItemsByFilters (JPQL -> Object[]) - uses entity property names from MWLItem
+// -------------------------
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Object[]> queryMwlItemsByFilters(String accessionNumber, String admissionID, String spsDate,
+                                                 String startDate, String endDate, String startTime, String endTime,
+                                                 String studyIuid, String modality, String institution, String department,
+                                                 Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
+                                                 int offset, int limit) {
+
+        // SELECT order must match how REST maps result (15 columns)
+        StringBuilder jpql = new StringBuilder(
+                "SELECT mwl.accessionNumber, mwl.admissionID, mwl.scheduledStartDate, mwl.scheduledStartTime, " +
+                        "mwl.studyInstanceUID, mwl.modality, mwl.institutionName, mwl.institutionalDepartmentName, mwl.status, " +
+                        "mwl.worklistLabel, mwl.requestedProcedureID, mwl.scheduledProcedureStepID, mwl.createdTime, mwl.updatedTime, " +
+                        "COALESCE(pn.alphabeticName, 'N/A') " +
+                        "FROM org.dcm4chee.arc.entity.MWLItem mwl " +
+                        "LEFT JOIN mwl.patient p LEFT JOIN p.patientName pn WHERE 1=1"
+        );
+
+        Map<String, Object> params = new LinkedHashMap<>();
+
+        if (accessionNumber != null && !accessionNumber.isEmpty()) {
+            jpql.append(" AND mwl.accessionNumber = :accessionNumber");
+            params.put("accessionNumber", accessionNumber);
+        }
+        if (admissionID != null && !admissionID.isEmpty()) {
+            jpql.append(" AND mwl.admissionID = :admissionID");
+            params.put("admissionID", admissionID);
+        }
+        if (spsDate != null && !spsDate.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartDate = :spsDate");
+            params.put("spsDate", spsDate);
+        }
+        if (startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartDate BETWEEN :startDate AND :endDate");
+            params.put("startDate", startDate);
+            params.put("endDate", endDate);
+        }
+        if (startTime != null && !startTime.isEmpty() && endTime != null && !endTime.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartTime BETWEEN :startTime AND :endTime");
+            params.put("startTime", startTime);
+            params.put("endTime", endTime);
+        }
+        if (studyIuid != null && !studyIuid.isEmpty()) {
+            jpql.append(" AND mwl.studyInstanceUID = :studyIuid");
+            params.put("studyIuid", studyIuid);
+        }
+        if (modality != null && !modality.isEmpty()) {
+            jpql.append(" AND mwl.modality = :modality");
+            params.put("modality", modality);
+        }
+        if (institution != null && !institution.isEmpty()) {
+            jpql.append(" AND mwl.institutionName = :institution");
+            params.put("institution", institution);
+        }
+        if (department != null && !department.isEmpty()) {
+            jpql.append(" AND mwl.institutionalDepartmentName = :department");
+            params.put("department", department);
+        }
+        if (spsStatus != null) {
+            SPSStatus statusEnum = mapIntToSpsStatus(spsStatus);
+            if (statusEnum != null) {
+                jpql.append(" AND mwl.status = :status");
+                params.put("status", statusEnum);
+            }
+        }
+        if (worklistLabel != null && !worklistLabel.isEmpty()) {
+            jpql.append(" AND LOWER(mwl.worklistLabel) LIKE :worklistLabel");
+            params.put("worklistLabel", "%" + worklistLabel.toLowerCase() + "%");
+        }
+        if (reqProcId != null && !reqProcId.isEmpty()) {
+            jpql.append(" AND mwl.requestedProcedureID = :reqProcId");
+            params.put("reqProcId", reqProcId);
+        }
+        if (spsId != null && !spsId.isEmpty()) {
+            jpql.append(" AND mwl.scheduledProcedureStepID = :spsId");
+            params.put("spsId", spsId);
+        }
+
+        jpql.append(" ORDER BY mwl.scheduledStartDate DESC, mwl.scheduledStartTime DESC, mwl.createdTime DESC");
+
+        TypedQuery<Object[]> q = em.createQuery(jpql.toString(), Object[].class);
+        for (Map.Entry<String, Object> e : params.entrySet()) q.setParameter(e.getKey(), e.getValue());
+
+        if (offset >= 0) q.setFirstResult(offset);
+        if (limit > 0) q.setMaxResults(limit);
+
+        List<Object[]> rows = q.getResultList();
+        return rows == null ? Collections.emptyList() : rows;
+    }
+
+    // -------------------------
+// Distinct helpers (JPQL) - property names adjusted
+// -------------------------
+    @Override
+    public List<String> listDistinctMwlModalities() {
+        TypedQuery<String> q = em.createQuery(
+                "SELECT DISTINCT mwl.modality FROM org.dcm4chee.arc.entity.MWLItem mwl WHERE mwl.modality IS NOT NULL ORDER BY mwl.modality",
+                String.class);
+        return q.getResultList();
+    }
+
+    @Override
+    public List<String> listDistinctMwlInstitutions() {
+        TypedQuery<String> q = em.createQuery(
+                "SELECT DISTINCT mwl.institutionName FROM org.dcm4chee.arc.entity.MWLItem mwl WHERE mwl.institutionName IS NOT NULL ORDER BY mwl.institutionName",
+                String.class);
+        return q.getResultList();
+    }
+
+    @Override
+    public List<String> listDistinctMwlDepartments() {
+        TypedQuery<String> q = em.createQuery(
+                "SELECT DISTINCT mwl.institutionalDepartmentName FROM org.dcm4chee.arc.entity.MWLItem mwl WHERE mwl.institutionalDepartmentName IS NOT NULL ORDER BY mwl.institutionalDepartmentName",
+                String.class);
+        return q.getResultList();
+    }
+
+    @Override
+    public List<String> listDistinctMwlWorklistLabels() {
+        TypedQuery<String> q = em.createQuery(
+                "SELECT DISTINCT mwl.worklistLabel FROM org.dcm4chee.arc.entity.MWLItem mwl WHERE mwl.worklistLabel IS NOT NULL ORDER BY mwl.worklistLabel",
+                String.class);
+        return q.getResultList();
+    }
+
+    private SPSStatus mapIntToSpsStatus(Integer code) {
+        if (code == null) return null;
+        switch (code) {
+            case 0: return SPSStatus.SCHEDULED;
+            case 1: return SPSStatus.ARRIVED;
+            case 2: return SPSStatus.READY;
+            case 3: return SPSStatus.STARTED;
+            case 4: return SPSStatus.DEPARTED;
+            case 5: return SPSStatus.CANCELED;
+            case 6: return SPSStatus.DISCONTINUED;
+            case 7: return SPSStatus.COMPLETED;
+            default: return null;
+        }
+    }
+
+
     @Override
     public List<Object[]> findSeriesAndSopRowsByStudyInstanceUID(String studyInstanceUID) {
         if (studyInstanceUID == null || studyInstanceUID.isEmpty()) return Collections.emptyList();

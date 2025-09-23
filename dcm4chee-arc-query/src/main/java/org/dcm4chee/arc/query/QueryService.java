@@ -161,6 +161,26 @@ public interface QueryService {
 
     List<String> listDistinctSendingAETs();
 
+     // mwlItemsALLFilters api methods (6-methods)
+    long countMwlItemsByFilters(String accessionNo, String admissionID, String spsDate,
+                                String startDate, String endDate, String startTime, String endTime,
+                                String studyIuid, String modality, String institution, String department,
+                                Integer spsStatus, String worklistLabel, String reqProcId, String spsId);
+
+    List<Object[]> queryMwlItemsByFilters(String accessionNo, String admissionID, String spsDate,
+                                          String startDate, String endDate, String startTime, String endTime,
+                                          String studyIuid, String modality, String institution, String department,
+                                          Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
+                                          int offset, int limit);
+
+    List<String> listDistinctMwlModalities();
+    List<String> listDistinctMwlInstitutions();
+    List<String> listDistinctMwlDepartments();
+    List<String> listDistinctMwlWorklistLabels();
+
+    //trend  - >  /mwl/trend?time_period=last_week&year=&month=
+    List<Object[]> getMwlCountsBetween(String startDateYYYYMMDD, String endDateYYYYMMDD);
+
     List<String> getModalities();
 
     List<Object[]> getStudyCountsForRange(String startDateYyyyMMdd, String endDateYyyyMMdd, String modality, String sendingAet);
