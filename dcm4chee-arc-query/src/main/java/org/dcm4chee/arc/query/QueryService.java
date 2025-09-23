@@ -55,10 +55,7 @@ import org.dcm4chee.arc.query.scu.CFindSCU;
 import org.dcm4chee.arc.query.util.QueryParam;
 
 import java.io.IOException;
-import java.util.Collection;
-import java.util.Date;
-import java.util.EnumSet;
-import java.util.List;
+import java.util.*;
 import java.util.zip.ZipInputStream;
 
 /**
@@ -112,7 +109,7 @@ public interface QueryService {
             String studyUID, ApplicationEntity ae, Collection<Attributes> seriesAttrs);
 
     Attributes createIAN(ApplicationEntity ae, String studyUID, String[] seriesUID, String sopUID,
-            String[] retrieveAETs, String retrieveLocationUID, Availability availability);
+                         String[] retrieveAETs, String retrieveLocationUID, Availability availability);
 
     Attributes createXDSiManifest(ApplicationEntity ae, String studyUID,
                                   String[] retrieveAETs, String retrieveLocationUID,
@@ -159,4 +156,37 @@ public interface QueryService {
     Date getLastModified(boolean ignorePatientUpdates, String studyUID, String seriesUID);
 
     List<Attributes> queryMWL(MergeMWLQueryParam queryParam);
+
+    List<Object[]> findSeriesAndSopRowsByStudyInstanceUID(String studyInstanceUID);
+
+    List<String> listDistinctSendingAETs();
+
+    long countMwlItemsByFilters(String accessionNo, String admissionID, String spsDate,
+                                String startDate, String endDate, String startTime, String endTime,
+                                String studyIuid, String modality, String institution, String department,
+                                Integer spsStatus, String worklistLabel, String reqProcId, String spsId);
+
+    List<Object[]> queryMwlItemsByFilters(String accessionNo, String admissionID, String spsDate,
+                                          String startDate, String endDate, String startTime, String endTime,
+                                          String studyIuid, String modality, String institution, String department,
+                                          Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
+                                          int offset, int limit);
+
+    List<String> listDistinctMwlModalities();
+
+    List<String> listDistinctMwlInstitutions();
+
+    List<String> listDistinctMwlDepartments();
+
+    List<String> listDistinctMwlWorklistLabels();
+
+    List<Object[]> getMwlCountsBetween(String startDateYYYYMMDD, String endDateYYYYMMDD);
+
+    List<String> getModalities();
+
+    List<Object[]> getStudyCountsForRange(String startDateYyyyMMdd, String endDateYyyyMMdd, String modality, String sendingAet);
+
+    List<Object[]> getStudySizesForRange(String startDateYyyyMMdd, String endDateYyyyMMdd, String modality, String sendingAet);
+
+    Map<String, Object> findStudies(int page, int limit, Map<String, Object> filters);
 }

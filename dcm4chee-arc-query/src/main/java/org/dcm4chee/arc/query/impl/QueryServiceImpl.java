@@ -137,6 +137,276 @@ class QueryServiceImpl implements QueryService {
     @Inject
     private CoercionFactory coercionFactory;
 
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Object[]> getMwlCountsBetween(String startDateYYYYMMDD, String endDateYYYYMMDD) {
+        if (startDateYYYYMMDD == null || endDateYYYYMMDD == null) return Collections.emptyList();
+
+        String jpql =
+                "SELECT mwl.scheduledStartDate, COUNT(mwl) " +
+                        "FROM org.dcm4chee.arc.entity.MWLItem mwl " +
+                        "WHERE mwl.scheduledStartDate BETWEEN :start AND :end " +
+                        "GROUP BY mwl.scheduledStartDate " +
+                        "ORDER BY mwl.scheduledStartDate";
+
+        TypedQuery<Object[]> q = em.createQuery(jpql, Object[].class)
+                .setParameter("start", startDateYYYYMMDD)
+                .setParameter("end", endDateYYYYMMDD);
+
+        List<Object[]> rows = q.getResultList();
+        return rows == null ? Collections.emptyList() : rows;
+    }
+
+    @Override
+    public long countMwlItemsByFilters(String accessionNumber, String admissionID, String spsDate,
+                                       String startDate, String endDate, String startTime, String endTime,
+                                       String studyIuid, String modality, String institution, String department,
+                                       Integer spsStatus, String worklistLabel, String reqProcId, String spsId) {
+
+        StringBuilder jpql = new StringBuilder(
+                "SELECT COUNT(mwl) FROM org.dcm4chee.arc.entity.MWLItem mwl " +
+                        "LEFT JOIN mwl.patient p LEFT JOIN p.patientName pn WHERE 1=1"
+        );
+
+        Map<String, Object> params = new LinkedHashMap<>();
+
+        if (accessionNumber != null && !accessionNumber.isEmpty()) {
+            jpql.append(" AND mwl.accessionNumber = :accessionNumber");
+            params.put("accessionNumber", accessionNumber);
+        }
+        if (admissionID != null && !admissionID.isEmpty()) {
+            jpql.append(" AND mwl.admissionID = :admissionID");
+            params.put("admissionID", admissionID);
+        }
+        if (spsDate != null && !spsDate.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartDate = :spsDate");
+            params.put("spsDate", spsDate);
+        }
+        if (startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartDate BETWEEN :startDate AND :endDate");
+            params.put("startDate", startDate);
+            params.put("endDate", endDate);
+        }
+        if (startTime != null && !startTime.isEmpty() && endTime != null && !endTime.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartTime BETWEEN :startTime AND :endTime");
+            params.put("startTime", startTime);
+            params.put("endTime", endTime);
+        }
+        if (studyIuid != null && !studyIuid.isEmpty()) {
+            jpql.append(" AND mwl.studyInstanceUID = :studyIuid");
+            params.put("studyIuid", studyIuid);
+        }
+        if (modality != null && !modality.isEmpty()) {
+            jpql.append(" AND mwl.modality = :modality");
+            params.put("modality", modality);
+        }
+        if (institution != null && !institution.isEmpty()) {
+            jpql.append(" AND mwl.institutionName = :institution");
+            params.put("institution", institution);
+        }
+        if (department != null && !department.isEmpty()) {
+            jpql.append(" AND mwl.institutionalDepartmentName = :department");
+            params.put("department", department);
+        }
+        if (spsStatus != null) {
+            SPSStatus statusEnum = mapIntToSpsStatus(spsStatus);
+            if (statusEnum != null) {
+                jpql.append(" AND mwl.status = :status");
+                params.put("status", statusEnum);
+            }
+        }
+        if (worklistLabel != null && !worklistLabel.isEmpty()) {
+            jpql.append(" AND LOWER(mwl.worklistLabel) LIKE :worklistLabel");
+            params.put("worklistLabel", "%" + worklistLabel.toLowerCase() + "%");
+        }
+        if (reqProcId != null && !reqProcId.isEmpty()) {
+            jpql.append(" AND mwl.requestedProcedureID = :reqProcId");
+            params.put("reqProcId", reqProcId);
+        }
+        if (spsId != null && !spsId.isEmpty()) {
+            jpql.append(" AND mwl.scheduledProcedureStepID = :spsId");
+            params.put("spsId", spsId);
+        }
+
+        TypedQuery<Long> q = em.createQuery(jpql.toString(), Long.class);
+        for (Map.Entry<String, Object> e : params.entrySet()) q.setParameter(e.getKey(), e.getValue());
+
+        Long count = q.getSingleResult();
+        return count == null ? 0L : count;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Object[]> queryMwlItemsByFilters(String accessionNumber, String admissionID, String spsDate,
+                                                 String startDate, String endDate, String startTime, String endTime,
+                                                 String studyIuid, String modality, String institution, String department,
+                                                 Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
+                                                 int offset, int limit) {
+
+        StringBuilder jpql = new StringBuilder(
+                "SELECT mwl.accessionNumber, mwl.admissionID, mwl.scheduledStartDate, mwl.scheduledStartTime, " +
+                        "mwl.studyInstanceUID, mwl.modality, mwl.institutionName, mwl.institutionalDepartmentName, mwl.status, " +
+                        "mwl.worklistLabel, mwl.requestedProcedureID, mwl.scheduledProcedureStepID, mwl.createdTime, mwl.updatedTime, " +
+                        "COALESCE(pn.alphabeticName, 'N/A') " +
+                        "FROM org.dcm4chee.arc.entity.MWLItem mwl " +
+                        "LEFT JOIN mwl.patient p LEFT JOIN p.patientName pn WHERE 1=1"
+        );
+
+        Map<String, Object> params = new LinkedHashMap<>();
+
+        if (accessionNumber != null && !accessionNumber.isEmpty()) {
+            jpql.append(" AND mwl.accessionNumber = :accessionNumber");
+            params.put("accessionNumber", accessionNumber);
+        }
+        if (admissionID != null && !admissionID.isEmpty()) {
+            jpql.append(" AND mwl.admissionID = :admissionID");
+            params.put("admissionID", admissionID);
+        }
+        if (spsDate != null && !spsDate.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartDate = :spsDate");
+            params.put("spsDate", spsDate);
+        }
+        if (startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartDate BETWEEN :startDate AND :endDate");
+            params.put("startDate", startDate);
+            params.put("endDate", endDate);
+        }
+        if (startTime != null && !startTime.isEmpty() && endTime != null && !endTime.isEmpty()) {
+            jpql.append(" AND mwl.scheduledStartTime BETWEEN :startTime AND :endTime");
+            params.put("startTime", startTime);
+            params.put("endTime", endTime);
+        }
+        if (studyIuid != null && !studyIuid.isEmpty()) {
+            jpql.append(" AND mwl.studyInstanceUID = :studyIuid");
+            params.put("studyIuid", studyIuid);
+        }
+        if (modality != null && !modality.isEmpty()) {
+            jpql.append(" AND mwl.modality = :modality");
+            params.put("modality", modality);
+        }
+        if (institution != null && !institution.isEmpty()) {
+            jpql.append(" AND mwl.institutionName = :institution");
+            params.put("institution", institution);
+        }
+        if (department != null && !department.isEmpty()) {
+            jpql.append(" AND mwl.institutionalDepartmentName = :department");
+            params.put("department", department);
+        }
+        if (spsStatus != null) {
+            SPSStatus statusEnum = mapIntToSpsStatus(spsStatus);
+            if (statusEnum != null) {
+                jpql.append(" AND mwl.status = :status");
+                params.put("status", statusEnum);
+            }
+        }
+        if (worklistLabel != null && !worklistLabel.isEmpty()) {
+            jpql.append(" AND LOWER(mwl.worklistLabel) LIKE :worklistLabel");
+            params.put("worklistLabel", "%" + worklistLabel.toLowerCase() + "%");
+        }
+        if (reqProcId != null && !reqProcId.isEmpty()) {
+            jpql.append(" AND mwl.requestedProcedureID = :reqProcId");
+            params.put("reqProcId", reqProcId);
+        }
+        if (spsId != null && !spsId.isEmpty()) {
+            jpql.append(" AND mwl.scheduledProcedureStepID = :spsId");
+            params.put("spsId", spsId);
+        }
+
+        jpql.append(" ORDER BY mwl.scheduledStartDate DESC, mwl.scheduledStartTime DESC, mwl.createdTime DESC");
+
+        TypedQuery<Object[]> q = em.createQuery(jpql.toString(), Object[].class);
+        for (Map.Entry<String, Object> e : params.entrySet()) q.setParameter(e.getKey(), e.getValue());
+
+        if (offset >= 0) q.setFirstResult(offset);
+        if (limit > 0) q.setMaxResults(limit);
+
+        List<Object[]> rows = q.getResultList();
+        return rows == null ? Collections.emptyList() : rows;
+    }
+
+    @Override
+    public List<String> listDistinctMwlModalities() {
+        TypedQuery<String> q = em.createQuery(
+                "SELECT DISTINCT mwl.modality FROM org.dcm4chee.arc.entity.MWLItem mwl WHERE mwl.modality IS NOT NULL ORDER BY mwl.modality",
+                String.class);
+        return q.getResultList();
+    }
+
+    @Override
+    public List<String> listDistinctMwlInstitutions() {
+        TypedQuery<String> q = em.createQuery(
+                "SELECT DISTINCT mwl.institutionName FROM org.dcm4chee.arc.entity.MWLItem mwl WHERE mwl.institutionName IS NOT NULL ORDER BY mwl.institutionName",
+                String.class);
+        return q.getResultList();
+    }
+
+    @Override
+    public List<String> listDistinctMwlDepartments() {
+        TypedQuery<String> q = em.createQuery(
+                "SELECT DISTINCT mwl.institutionalDepartmentName FROM org.dcm4chee.arc.entity.MWLItem mwl WHERE mwl.institutionalDepartmentName IS NOT NULL ORDER BY mwl.institutionalDepartmentName",
+                String.class);
+        return q.getResultList();
+    }
+
+    @Override
+    public List<String> listDistinctMwlWorklistLabels() {
+        TypedQuery<String> q = em.createQuery(
+                "SELECT DISTINCT mwl.worklistLabel FROM org.dcm4chee.arc.entity.MWLItem mwl WHERE mwl.worklistLabel IS NOT NULL ORDER BY mwl.worklistLabel",
+                String.class);
+        return q.getResultList();
+    }
+
+    private SPSStatus mapIntToSpsStatus(Integer code) {
+        if (code == null) return null;
+        switch (code) {
+            case 0:
+                return SPSStatus.SCHEDULED;
+            case 1:
+                return SPSStatus.ARRIVED;
+            case 2:
+                return SPSStatus.READY;
+            case 3:
+                return SPSStatus.STARTED;
+            case 4:
+                return SPSStatus.DEPARTED;
+            case 5:
+                return SPSStatus.CANCELED;
+            case 6:
+                return SPSStatus.DISCONTINUED;
+            case 7:
+                return SPSStatus.COMPLETED;
+            default:
+                return null;
+        }
+    }
+
+    @Override
+    public List<Object[]> findSeriesAndSopRowsByStudyInstanceUID(String studyInstanceUID) {
+        if (studyInstanceUID == null || studyInstanceUID.isEmpty()) return Collections.emptyList();
+
+        String jpql =
+                "SELECT s.seriesInstanceUID, i.sopInstanceUID " +
+                        "FROM Instance i " +
+                        "JOIN i.series s " +
+                        "JOIN s.study st " +
+                        "WHERE st.studyInstanceUID = :studyUID " +
+                        "ORDER BY s.seriesInstanceUID, i.sopInstanceUID";
+
+        TypedQuery<Object[]> q = em.createQuery(jpql, Object[].class)
+                .setParameter("studyUID", studyInstanceUID);
+        return q.getResultList();
+    }
+
+    @Override
+    public List<String> listDistinctSendingAETs() {
+        return em.createQuery(
+                        "SELECT DISTINCT s.sendingAET FROM org.dcm4chee.arc.entity.Series s " +
+                                "ORDER BY s.sendingAET",
+                        String.class)
+                .getResultList();
+    }
+
     @Override
     public QueryContext newQueryContextFIND(Association as, String sopClassUID, EnumSet<QueryOption> queryOpts) {
         ApplicationEntity ae = as.getApplicationEntity();
@@ -204,7 +474,7 @@ class QueryServiceImpl implements QueryService {
                             && coercion.isCoercionSufficient()) break;
                 } catch (Exception e) {
                     LOG.info("Failed to apply {}:\n", coercion, e);
-                    switch(coercion.getCoercionOnFailure()){
+                    switch (coercion.getCoercionOnFailure()) {
                         case RETHROW:
                             throw e;
                         case CONTINUE:
@@ -342,7 +612,7 @@ class QueryServiceImpl implements QueryService {
     public StudyQueryAttributes calculateStudyQueryAttributes(Long studyPk, QueryRetrieveView qrView) {
         ArchiveDeviceExtension arcDev = arcDev();
         int retries = arcDev.getStoreUpdateDBMaxRetries();
-        for (;;) {
+        for (; ; ) {
             try {
                 return queryAttributesEJB.findOrCalculateStudyQueryAttributes(studyPk, qrView);
             } catch (EJBException e) {
@@ -416,7 +686,7 @@ class QueryServiceImpl implements QueryService {
 
     public SeriesQueryAttributes calculateSeriesQueryAttributes(Long seriesPk, QueryRetrieveView qrView) {
         int retries = arcDev().getStoreUpdateDBMaxRetries();
-        for (;;) {
+        for (; ; ) {
             try {
                 return queryAttributesEJB.findOrCalculateSeriesQueryAttributes(seriesPk, qrView);
             } catch (EJBException e) {
@@ -447,7 +717,7 @@ class QueryServiceImpl implements QueryService {
 
     @Override
     public Attributes createIAN(ApplicationEntity ae, String studyUID, String[] seriesUID, String sopUID,
-            String[] retrieveAETs, String retrieveLocationUID, Availability availability) {
+                                String[] retrieveAETs, String retrieveLocationUID, Availability availability) {
         QueryRetrieveView qrView = ae.getAEExtensionNotNull(ArchiveAEExtension.class).getQueryRetrieveView();
         Attributes refStudy = new Attributes(2);
         Sequence refSeriesSeq = refStudy.newSequence(Tag.ReferencedSeriesSequence, 10);
@@ -506,7 +776,7 @@ class QueryServiceImpl implements QueryService {
     public Attributes queryExportTaskInfo(Task exportTask, ApplicationEntity ae) {
         QueryRetrieveView qrView = ae.getAEExtensionNotNull(ArchiveAEExtension.class).getQueryRetrieveView();
         int retries = arcDev().getStoreUpdateDBMaxRetries();
-        for (;;) {
+        for (; ; ) {
             try {
                 String seriesInstanceUID = exportTask.getSeriesInstanceUID();
                 if (seriesInstanceUID == null || seriesInstanceUID.equals("*")) {
@@ -544,7 +814,7 @@ class QueryServiceImpl implements QueryService {
         QueryRetrieveView qrView = ae.getAEExtensionNotNull(ArchiveAEExtension.class).getQueryRetrieveView();
         Attributes attrs = ejb.getStudyAttributesWithSOPInstanceRefs(
                 QueryServiceEJB.SOPInstanceRefsType.KOS_IOCM, studyUID, seriesUID, objectUID, qrView,
-                null,null, null);
+                null, null, null);
         if (attrs == null || !attrs.containsValue(Tag.CurrentRequestedProcedureEvidenceSequence))
             return null;
 
@@ -579,15 +849,15 @@ class QueryServiceImpl implements QueryService {
     @Override
     public List<Object[]> getSOPInstanceUIDs(String studyUID) {
         return em.createNamedQuery(Instance.IUIDS_OF_STUDY, Object[].class)
-                    .setParameter(1, studyUID)
-                    .getResultList();
+                .setParameter(1, studyUID)
+                .getResultList();
     }
 
     @Override
     public List<Object[]> getSOPInstanceUIDs(String studyUID, String seriesUID) {
         return em.createNamedQuery(Instance.IUIDS_OF_SERIES, Object[].class)
-                    .setParameter(1, studyUID)
-                    .setParameter(2, seriesUID).getResultList();
+                .setParameter(1, studyUID)
+                .setParameter(2, seriesUID).getResultList();
     }
 
     @Override
@@ -654,12 +924,12 @@ class QueryServiceImpl implements QueryService {
             Join<Series, Metadata> metadata = series.join(Series_.metadata);
             Join<Series, Study> study = series.join(Series_.study);
             em.createQuery(
-                    q.where(
-                            purgedSeriesPredicate(cb, studyUID, seriesUIDs, series, study))
-                            .multiselect(
-                                    series.get(Series_.seriesInstanceUID),
-                                    metadata.get(Metadata_.storageID),
-                                    metadata.get(Metadata_.storagePath)))
+                            q.where(
+                                            purgedSeriesPredicate(cb, studyUID, seriesUIDs, series, study))
+                                    .multiselect(
+                                            series.get(Series_.seriesInstanceUID),
+                                            metadata.get(Metadata_.storageID),
+                                            metadata.get(Metadata_.storagePath)))
                     .getResultList()
                     .stream()
                     .forEach(tuple -> addSOPInstanceRefsFromMetadata(refSeriesSeq,
@@ -673,7 +943,7 @@ class QueryServiceImpl implements QueryService {
     }
 
     private static Predicate[] purgedSeriesPredicate(CriteriaBuilder cb, String studyIUID, String[] seriesUID,
-            Root<Series> series, Join<Series, Study> study) {
+                                                     Root<Series> series, Join<Series, Study> study) {
         List<Predicate> predicates = new ArrayList<>(3);
         predicates.add(cb.equal(study.get(Study_.studyInstanceUID), studyIUID));
         if (!QueryBuilder.isUniversalMatching(seriesUID)) {
@@ -685,7 +955,7 @@ class QueryServiceImpl implements QueryService {
     }
 
     private static void addSOPInstanceRefsFromMetadata(Sequence refSeriesSeq, String studyUID, String seriesUID,
-            String sopUID, String storageID, String storagePath, StorageCache storageCache) {
+                                                       String sopUID, String storageID, String storagePath, StorageCache storageCache) {
         Sequence refSOPSeq = null;
         Storage storage = storageCache.getStorage(storageID);
         try (ZipInputStream seriesMetadataStream = openZipInputStream(storage, storagePath, studyUID)) {
@@ -726,7 +996,7 @@ class QueryServiceImpl implements QueryService {
     }
 
     private static void mkKOS(Attributes attrs, Code conceptNameCode, int seriesNumber, int instanceNumber) {
-        Attributes studyRef =  attrs.getNestedDataset(Tag.CurrentRequestedProcedureEvidenceSequence);
+        Attributes studyRef = attrs.getNestedDataset(Tag.CurrentRequestedProcedureEvidenceSequence);
         attrs.setString(Tag.SOPClassUID, VR.UI, UID.KeyObjectSelectionDocumentStorage);
         attrs.setString(Tag.SOPInstanceUID, VR.UI, UIDUtils.createUID());
         attrs.setDate(Tag.ContentDateAndTime, new Date());
@@ -753,8 +1023,8 @@ class QueryServiceImpl implements QueryService {
         String uidName = UID.nameOf(cuid);
         int index = uidName.lastIndexOf(" Storage");
         return uidName.startsWith("Image", index - 5) ? "IMAGE"
-            : uidName.startsWith("Waveform", index - 8) ? "WAVEFORM"
-            : "COMPOSITE";
+                : uidName.startsWith("Waveform", index - 8) ? "WAVEFORM"
+                : "COMPOSITE";
     }
 
     private static Attributes templateIdentifier() {
@@ -857,7 +1127,7 @@ class QueryServiceImpl implements QueryService {
         if (leadingCFindSCP != null) {
             if (ctx.getQueryRetrieveLevel() == QueryRetrieveLevel2.PATIENT
                     || (ctx.getQueryRetrieveLevel() == null
-                        && ctx.getSOPClassUID().equals(UID.ModalityWorklistInformationModelFind))) {
+                    && ctx.getSOPClassUID().equals(UID.ModalityWorklistInformationModelFind))) {
                 LOG.info("Leading C-FIND coercion not intended for Patient / MWL queries.");
             } else {
                 coercion = new CFindSCUAttributeCoercion(ctx.getLocalApplicationEntity(), leadingCFindSCP,
@@ -892,7 +1162,7 @@ class QueryServiceImpl implements QueryService {
     @Override
     public List<String> getDistinctInstitutions(String entity) {
         return em.createNamedQuery(
-                entity.equals(Entity.Series.name()) ? Series.FIND_DISTINCT_INSTITUTIONS : MWLItem.FIND_DISTINCT_INSTITUTIONS,
+                        entity.equals(Entity.Series.name()) ? Series.FIND_DISTINCT_INSTITUTIONS : MWLItem.FIND_DISTINCT_INSTITUTIONS,
                         String.class)
                 .getResultList();
     }
@@ -913,7 +1183,7 @@ class QueryServiceImpl implements QueryService {
 
         IDWithIssuer idWithIssuer = IDWithIssuer.pidOf(queryKeys);
         List<Predicate> predicates = builder.patientIDPredicates(q, patientID, patient,
-                idWithIssuer != null ? new IDWithIssuer[] { idWithIssuer } : IDWithIssuer.EMPTY,
+                idWithIssuer != null ? new IDWithIssuer[]{idWithIssuer} : IDWithIssuer.EMPTY,
                 null,
                 queryKeys,
                 queryParam);
@@ -1032,6 +1302,165 @@ class QueryServiceImpl implements QueryService {
                 mwlAttrs.addAll(patAttrs);
                 return mwlAttrs;
             }).collect(Collectors.toList());
+        }
+    }
+
+    @Override
+    public List<String> getModalities() {
+
+        String jpql = "SELECT DISTINCT s.modality FROM Series s WHERE s.modality IS NOT NULL ORDER BY s.modality";
+        TypedQuery<String> q = em.createQuery(jpql, String.class);
+        List<String> result = q.getResultList();
+        return result == null ? Collections.emptyList() : result;
+    }
+
+    @Override
+    public List<Object[]> getStudyCountsForRange(String startDateYyyyMMdd, String endDateYyyyMMdd,
+                                                 String modality, String sendingAet) {
+        String jpql = "SELECT s.studyDate, COUNT(DISTINCT s.studyInstanceUID) " +
+                "FROM Study s " +
+                "LEFT JOIN Series se ON se.study = s " +
+                "WHERE s.studyDate BETWEEN :startDate AND :endDate " +
+                "AND (:modality IS NULL OR se.modality = :modality) " +
+                "AND (:sendingAet IS NULL OR se.sendingAET = :sendingAet) " +
+                "GROUP BY s.studyDate " +
+                "ORDER BY s.studyDate";
+
+        TypedQuery<Object[]> q = em.createQuery(jpql, Object[].class);
+        q.setParameter("startDate", startDateYyyyMMdd);
+        q.setParameter("endDate", endDateYyyyMMdd);
+        q.setParameter("modality", modality);
+        q.setParameter("sendingAet", sendingAet);
+
+        List<Object[]> rows = q.getResultList();
+        return rows == null ? Collections.emptyList() : rows;
+    }
+
+    @Override
+    public List<Object[]> getStudySizesForRange(String startDateYyyyMMdd, String endDateYyyyMMdd,
+                                                String modality, String sendingAet) {
+        String jpql =
+                "SELECT s.studyDate, COALESCE(SUM(se.size), 0) / 1000000.0 " +
+                        "FROM Study s " +
+                        "LEFT JOIN Series se ON se.study = s " +
+                        "  AND (:modality IS NULL OR se.modality = :modality) " +
+                        "  AND (:sendingAET IS NULL OR se.sendingAET = :sendingAET) " +
+                        "WHERE s.studyDate BETWEEN :start AND :end " +
+                        "GROUP BY s.studyDate " +
+                        "ORDER BY s.studyDate";
+
+        TypedQuery<Object[]> q = em.createQuery(jpql, Object[].class);
+        q.setParameter("start", startDateYyyyMMdd);
+        q.setParameter("end", endDateYyyyMMdd);
+        q.setParameter("modality", modality);
+        q.setParameter("sendingAET", sendingAet);
+
+        return q.getResultList();
+    }
+
+    @Override
+    public Map<String, Object> findStudies(int page, int limit, Map<String, Object> filters) {
+        Map<String, Object> f = normalizeFilters(filters);
+
+        String jpql =
+                "SELECT s.studyInstanceUID, s.studyID, s.studyDate, s.studyTime, s.studyDescription, " +
+                        "       pn.alphabeticName, pi.id, " +
+                        "       COALESCE(SUM(se.size), 0), " +
+                        "       se.sendingAET, se.modality " +
+                        "FROM Series se " +
+                        "JOIN se.study s " +
+                        "LEFT JOIN s.patient p " +
+                        "LEFT JOIN p.patientName pn " +
+                        "LEFT JOIN p.patientIDs pi " +
+                        "WHERE 1=1 ";
+
+        jpql += buildFilterString(f);
+
+        jpql += " GROUP BY s.studyInstanceUID, s.studyID, s.studyDate, s.studyTime, s.studyDescription, " +
+                "pn.alphabeticName, pi.id, se.sendingAET, se.modality " +
+                "ORDER BY s.studyDate DESC, s.studyTime DESC";
+
+        TypedQuery<Object[]> query = em.createQuery(jpql, Object[].class);
+        setQueryParameters(query, f);
+        query.setFirstResult(page * limit);
+        query.setMaxResults(limit);
+        List<Object[]> rows = query.getResultList();
+
+        String countJpql = "SELECT COUNT(DISTINCT s.studyInstanceUID) FROM Series se " +
+                "JOIN se.study s " +
+                "LEFT JOIN s.patient p " +
+                "LEFT JOIN p.patientName pn " +
+                "LEFT JOIN p.patientIDs pi " +
+                "WHERE 1=1 " + buildFilterString(f);
+        TypedQuery<Long> countQuery = em.createQuery(countJpql, Long.class);
+        setQueryParameters(countQuery, f);
+        long totalCount = countQuery.getSingleResult();
+
+        String sizeJpql = "SELECT COALESCE(SUM(se.size),0)/1000000.0 FROM Series se " +
+                "JOIN se.study s " +
+                "LEFT JOIN s.patient p " +
+                "LEFT JOIN p.patientName pn " +
+                "LEFT JOIN p.patientIDs pi " +
+                "WHERE 1=1 " + buildFilterString(f);
+        TypedQuery<Double> sizeQuery = em.createQuery(sizeJpql, Double.class);
+        setQueryParameters(sizeQuery, f);
+        Double totalSizeMB = sizeQuery.getSingleResult();
+        if (totalSizeMB == null) totalSizeMB = 0.0;
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("rows", rows);
+        result.put("totalCount", totalCount);
+        result.put("totalSizeMB", totalSizeMB);
+
+        return result;
+    }
+
+    private Map<String, Object> normalizeFilters(Map<String, Object> filters) {
+        Map<String, Object> f = new HashMap<>();
+        if (filters != null) {
+            for (Map.Entry<String, Object> e : filters.entrySet()) {
+                Object v = e.getValue();
+                if (v instanceof String) {
+                    String s = ((String) v).trim();
+                    f.put(e.getKey(), s.isEmpty() ? null : s);
+                } else f.put(e.getKey(), v);
+            }
+        }
+        return f;
+    }
+
+    private String buildFilterString(Map<String, Object> f) {
+        StringBuilder sb = new StringBuilder();
+        if (f.get("modality") != null) sb.append(" AND se.modality = :modality ");
+        if (f.get("sending_aet") != null) sb.append(" AND se.sendingAET = :sending_aet ");
+        if (f.get("study_instance_uid") != null) sb.append(" AND s.studyInstanceUID = :study_instance_uid ");
+        if (f.get("patient_id") != null) sb.append(" AND pi.id = :patient_id ");
+        if (f.get("patient_name") != null)
+            sb.append(" AND LOWER(pn.alphabeticName) LIKE LOWER(:patient_name) ");
+        if (f.get("accession_number") != null) sb.append(" AND s.accessionNumber = :accession_number ");
+        if (f.get("referring_physician_name") != null)
+            sb.append(" AND LOWER(s.referringPhysicianName.alphabeticName) LIKE LOWER(:referring_physician_name) ");
+        if (f.get("study_date") != null) sb.append(" AND s.studyDate = :study_date ");
+        else {
+            if (f.get("start_date") != null && f.get("end_date") != null)
+                sb.append(" AND s.studyDate BETWEEN :start_date AND :end_date ");
+            else if (f.get("start_date") != null) sb.append(" AND s.studyDate >= :start_date ");
+            else if (f.get("end_date") != null) sb.append(" AND s.studyDate <= :end_date ");
+        }
+        if (f.get("start_time") != null && f.get("end_time") != null)
+            sb.append(" AND s.studyTime BETWEEN :start_time AND :end_time ");
+        else if (f.get("start_time") != null) sb.append(" AND s.studyTime >= :start_time ");
+        else if (f.get("end_time") != null) sb.append(" AND s.studyTime <= :end_time ");
+        return sb.toString();
+    }
+
+    private void setQueryParameters(TypedQuery<?> query, Map<String, Object> f) {
+        for (Map.Entry<String, Object> e : f.entrySet()) {
+            if (e.getValue() != null) {
+                if ("patient_name".equals(e.getKey()) || "referring_physician_name".equals(e.getKey())) {
+                    query.setParameter(e.getKey(), "%" + e.getValue() + "%");
+                } else query.setParameter(e.getKey(), e.getValue());
+            }
         }
     }
 }
