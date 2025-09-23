@@ -22,7 +22,6 @@ public class SendingAETRS {
     @Produces(MediaType.APPLICATION_JSON)
     public Response listDistinctSendingAETs(@PathParam("AETitle") String aet) {
         try {
-            // we don't actually use AETitle in query here but it's in the path
             List<String> aets = service.listDistinctSendingAETs();
             return Response.ok(aets).build();
         } catch (Exception e) {

@@ -55,10 +55,7 @@ import org.dcm4chee.arc.query.scu.CFindSCU;
 import org.dcm4chee.arc.query.util.QueryParam;
 
 import java.io.IOException;
-import java.util.Collection;
-import java.util.Date;
-import java.util.EnumSet;
-import java.util.List;
+import java.util.*;
 import java.util.zip.ZipInputStream;
 
 /**
@@ -164,5 +161,12 @@ public interface QueryService {
 
     List<String> listDistinctSendingAETs();
 
-//    List<org.dcm4chee.arc.entity.Instance> findInstancesByStudyInstanceUID(String studyInstanceUID, int offset, int limit);
+    List<String> getModalities();
+
+    List<Object[]> getStudyCountsForRange(String startDateYyyyMMdd, String endDateYyyyMMdd, String modality, String sendingAet);
+
+    List<Object[]> getStudySizesForRange(String startDateYyyyMMdd, String endDateYyyyMMdd, String modality, String sendingAet);
+
+    Map<String, Object> findStudies(int page, int limit, Map<String, Object> filters);
+
 }
