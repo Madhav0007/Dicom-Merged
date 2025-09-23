@@ -138,8 +138,6 @@ class QueryServiceImpl implements QueryService {
     private CoercionFactory coercionFactory;
 
 
-
-
     @Override
     @SuppressWarnings("unchecked")
     public List<Object[]> getMwlCountsBetween(String startDateYYYYMMDD, String endDateYYYYMMDD) {
@@ -159,10 +157,6 @@ class QueryServiceImpl implements QueryService {
         List<Object[]> rows = q.getResultList();
         return rows == null ? Collections.emptyList() : rows;
     }
-
-
-
-
 
     @Override
     public long countMwlItemsByFilters(String accessionNumber, String admissionID, String spsDate,
@@ -186,7 +180,6 @@ class QueryServiceImpl implements QueryService {
             params.put("admissionID", admissionID);
         }
         if (spsDate != null && !spsDate.isEmpty()) {
-            // scheduledStartDate is a String in MWLItem (YYYYMMDD)
             jpql.append(" AND mwl.scheduledStartDate = :spsDate");
             params.put("spsDate", spsDate);
         }
@@ -217,7 +210,6 @@ class QueryServiceImpl implements QueryService {
             params.put("department", department);
         }
         if (spsStatus != null) {
-            // map integer -> SPSStatus enum constant name
             SPSStatus statusEnum = mapIntToSpsStatus(spsStatus);
             if (statusEnum != null) {
                 jpql.append(" AND mwl.status = :status");
@@ -244,9 +236,6 @@ class QueryServiceImpl implements QueryService {
         return count == null ? 0L : count;
     }
 
-    // -------------------------
-// queryMwlItemsByFilters (JPQL -> Object[]) - uses entity property names from MWLItem
-// -------------------------
     @Override
     @SuppressWarnings("unchecked")
     public List<Object[]> queryMwlItemsByFilters(String accessionNumber, String admissionID, String spsDate,
@@ -255,7 +244,6 @@ class QueryServiceImpl implements QueryService {
                                                  Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
                                                  int offset, int limit) {
 
-        // SELECT order must match how REST maps result (15 columns)
         StringBuilder jpql = new StringBuilder(
                 "SELECT mwl.accessionNumber, mwl.admissionID, mwl.scheduledStartDate, mwl.scheduledStartTime, " +
                         "mwl.studyInstanceUID, mwl.modality, mwl.institutionName, mwl.institutionalDepartmentName, mwl.status, " +
@@ -337,9 +325,6 @@ class QueryServiceImpl implements QueryService {
         return rows == null ? Collections.emptyList() : rows;
     }
 
-    // -------------------------
-// Distinct helpers (JPQL) - property names adjusted
-// -------------------------
     @Override
     public List<String> listDistinctMwlModalities() {
         TypedQuery<String> q = em.createQuery(
@@ -375,18 +360,26 @@ class QueryServiceImpl implements QueryService {
     private SPSStatus mapIntToSpsStatus(Integer code) {
         if (code == null) return null;
         switch (code) {
-            case 0: return SPSStatus.SCHEDULED;
-            case 1: return SPSStatus.ARRIVED;
-            case 2: return SPSStatus.READY;
-            case 3: return SPSStatus.STARTED;
-            case 4: return SPSStatus.DEPARTED;
-            case 5: return SPSStatus.CANCELED;
-            case 6: return SPSStatus.DISCONTINUED;
-            case 7: return SPSStatus.COMPLETED;
-            default: return null;
+            case 0:
+                return SPSStatus.SCHEDULED;
+            case 1:
+                return SPSStatus.ARRIVED;
+            case 2:
+                return SPSStatus.READY;
+            case 3:
+                return SPSStatus.STARTED;
+            case 4:
+                return SPSStatus.DEPARTED;
+            case 5:
+                return SPSStatus.CANCELED;
+            case 6:
+                return SPSStatus.DISCONTINUED;
+            case 7:
+                return SPSStatus.COMPLETED;
+            default:
+                return null;
         }
     }
-
 
     @Override
     public List<Object[]> findSeriesAndSopRowsByStudyInstanceUID(String studyInstanceUID) {
@@ -1441,9 +1434,9 @@ class QueryServiceImpl implements QueryService {
         if (f.get("modality") != null) sb.append(" AND se.modality = :modality ");
         if (f.get("sending_aet") != null) sb.append(" AND se.sendingAET = :sending_aet ");
         if (f.get("study_instance_uid") != null) sb.append(" AND s.studyInstanceUID = :study_instance_uid ");
-        if (f.get("patient_id") != null) sb.append(" AND pi.id = :patient_id ");  // Fixed: pi.id
+        if (f.get("patient_id") != null) sb.append(" AND pi.id = :patient_id ");
         if (f.get("patient_name") != null)
-            sb.append(" AND LOWER(pn.alphabeticName) LIKE LOWER(:patient_name) ");  // Fixed: pn.alphabeticName
+            sb.append(" AND LOWER(pn.alphabeticName) LIKE LOWER(:patient_name) ");
         if (f.get("accession_number") != null) sb.append(" AND s.accessionNumber = :accession_number ");
         if (f.get("referring_physician_name") != null)
             sb.append(" AND LOWER(s.referringPhysicianName.alphabeticName) LIKE LOWER(:referring_physician_name) ");

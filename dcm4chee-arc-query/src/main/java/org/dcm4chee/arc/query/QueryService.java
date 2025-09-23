@@ -109,7 +109,7 @@ public interface QueryService {
             String studyUID, ApplicationEntity ae, Collection<Attributes> seriesAttrs);
 
     Attributes createIAN(ApplicationEntity ae, String studyUID, String[] seriesUID, String sopUID,
-            String[] retrieveAETs, String retrieveLocationUID, Availability availability);
+                         String[] retrieveAETs, String retrieveLocationUID, Availability availability);
 
     Attributes createXDSiManifest(ApplicationEntity ae, String studyUID,
                                   String[] retrieveAETs, String retrieveLocationUID,
@@ -161,7 +161,6 @@ public interface QueryService {
 
     List<String> listDistinctSendingAETs();
 
-     // mwlItemsALLFilters api methods (6-methods)
     long countMwlItemsByFilters(String accessionNo, String admissionID, String spsDate,
                                 String startDate, String endDate, String startTime, String endTime,
                                 String studyIuid, String modality, String institution, String department,
@@ -174,11 +173,13 @@ public interface QueryService {
                                           int offset, int limit);
 
     List<String> listDistinctMwlModalities();
+
     List<String> listDistinctMwlInstitutions();
+
     List<String> listDistinctMwlDepartments();
+
     List<String> listDistinctMwlWorklistLabels();
 
-    //trend  - >  /mwl/trend?time_period=last_week&year=&month=
     List<Object[]> getMwlCountsBetween(String startDateYYYYMMDD, String endDateYYYYMMDD);
 
     List<String> getModalities();
@@ -188,5 +189,4 @@ public interface QueryService {
     List<Object[]> getStudySizesForRange(String startDateYyyyMMdd, String endDateYyyyMMdd, String modality, String sendingAet);
 
     Map<String, Object> findStudies(int page, int limit, Map<String, Object> filters);
-
 }
