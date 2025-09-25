@@ -67,316 +67,395 @@ import java.util.stream.Stream;
  * @author Vrinda Nayak <vrinda.nayak@j4care.com>
  */
 @NamedQueries({
-@NamedQuery(
-    name=Series.FIND_BY_SERIES_IUID,
-    query="select se from Series se " +
-            "join se.study st " +
-            "where st.studyInstanceUID = ?1 " +
-            "and se.seriesInstanceUID = ?2 "),
-@NamedQuery(
-    name=Series.ATTRS_BY_SERIES_IUID,
-    query="select a.encodedAttributes from Series se " +
-            "join se.study st " +
-            "join se.attributesBlob a " +
-            "where st.studyInstanceUID = ?1 " +
-            "and se.seriesInstanceUID = ?2 "),
-@NamedQuery(
-        name=Series.FIND_SERIES_OF_STUDY_BY_STUDY_IUID_EAGER,
-        query="select se from Series se " +
-                "join fetch se.study st " +
-                "join fetch se.attributesBlob " +
-                "join fetch st.attributesBlob " +
-                "where st.studyInstanceUID = ?1 "),
-@NamedQuery(
-    name=Series.FIND_BY_SERIES_IUID_EAGER,
-    query="select se from Series se " +
-            "join fetch se.study st " +
-            "join fetch st.patient p " +
-            "left join fetch p.patientName " +
-            "left join fetch st.referringPhysicianName " +
-            "left join fetch se.performingPhysicianName " +
-            "join fetch se.attributesBlob " +
-            "join fetch st.attributesBlob " +
-            "join fetch p.attributesBlob " +
-            "where st.studyInstanceUID = ?1 " +
-            "and se.seriesInstanceUID = ?2"),
-@NamedQuery(
-    name = Series.SERIES_PKS_OF_STUDY_WITH_UNKNOWN_SIZE,
-    query = "select se.pk from Series se " +
-            "where se.study.pk = ?1 and se.size = -1"),
-@NamedQuery(
-    name = Series.SERIES_PKS_OF_STUDY_BY_STUDY_IUID,
-    query = "select se.pk from Series se " +
-            "where se.study.studyInstanceUID = ?1"),
-@NamedQuery(name = Series.SIZE_OF_STUDY,
-    query = "select sum(se.size) from Series se " +
-            "where se.study.pk = ?1 and se.size != -1"),
-@NamedQuery(
-    name=Series.SET_SERIES_SIZE,
-    query="update Series se set se.size = ?2 where se.pk = ?1"),
-@NamedQuery(
-    name=Series.SET_EXTERNAL_RETRIEVE_AET_BY_SERIES_PK,
-    query="update Series se set se.externalRetrieveAET = ?2 " +
-            "where se.pk = ?1 and se.externalRetrieveAET != ?2"),
-@NamedQuery(
-    name=Series.SET_EXTERNAL_RETRIEVE_AET_BY_SERIES_IUID,
-    query="update Series se set se.externalRetrieveAET = ?2 " +
-            "where se.seriesInstanceUID = ?1 and se.externalRetrieveAET != ?2"),
-@NamedQuery(
-    name=Series.DISTINCT_EXTERNAL_RETRIEVE_AET_BY_STUDY_IUID,
-    query = "select distinct se.externalRetrieveAET from Series se " +
-            "where se.study.studyInstanceUID = ?1"),
-@NamedQuery(
-    name=Series.RESET_SERIES_SIZE_AND_EXTERNAL_RETRIEVE_AET,
-    query="update Series se set se.size = -1L, se.externalRetrieveAET = ?2 where se.pk = ?1"),
-@NamedQuery(
-    name=Series.SET_COMPLETENESS,
-    query="update Series ser set ser.completeness = ?3 " +
-            "where ser.seriesInstanceUID = ?2 and ser.completeness != ?3 and ser.study in (" +
-            "select study from Study study where study.studyInstanceUID = ?1)"),
-@NamedQuery(
-    name=Series.SET_COMPLETENESS_OF_STUDY,
-    query="update Series ser set ser.completeness = ?2 " +
-            "where ser.completeness != ?2 and ser.study in (" +
-            "select study from Study study where study.studyInstanceUID = ?1)"),
-@NamedQuery(
-    name=Series.INCREMENT_FAILED_RETRIEVES,
-    query="update Series ser set ser.failedRetrieves = ser.failedRetrieves + 1, ser.completeness = ?3 " +
-            "where ser.seriesInstanceUID = ?2 and ser.study in (" +
-            "select study from Study study where study.studyInstanceUID = ?1)"),
-@NamedQuery(
-    name=Series.UPDATE_STGVER_FAILURES,
-    query="update Series ser set ser.failuresOfLastStorageVerification = ?2, ser.size = ?3 " +
-            "where ser.pk =?1"),
-@NamedQuery(
-    name=Series.UPDATE_COMPRESSION_FAILURES,
-        query="update Series ser set ser.compressionFailures = ?2 where ser.pk = ?1"),
-@NamedQuery(
-    name=Series.UPDATE_COMPRESSION_FAILURES_AND_TSUID,
-    query="update Series ser set ser.compressionFailures = ?2, ser.transferSyntaxUID = ?3 where ser.pk = ?1"),
-@NamedQuery(
-    name=Series.UPDATE_COMPRESSION_COMPLETED,
-    query="update Series ser set ser.compressionFailures = ?2, ser.transferSyntaxUID = ?3, " +
-            "ser.compressionTransferSyntaxUID = null, ser.compressionImageWriteParams = null " +
-            "where ser.pk = ?1"),
-@NamedQuery(
-    name=Series.COUNT_SERIES_OF_STUDY,
-    query="select count(se) from Series se " +
-            "where se.study = ?1"),
-@NamedQuery(
-        name=Series.GET_EXPIRED_SERIES,
-        query="select se from Series se " +
-             "where se.expirationDate <= ?1 and se.expirationState in ?2"),
-@NamedQuery(
-        name=Series.CLAIM_EXPIRED_SERIES,
-        query="update Series se set se.expirationState = ?3 " +
-                "where se.pk = ?1 and se.expirationState = ?2 and se.expirationState != ?3"),
-@NamedQuery(
-        name=Series.EXPIRE_SERIES,
-        query="update Series se set se.expirationState = ?2 , se.expirationDate = ?3 " +
-                "where se.study.pk = ?1"),
-@NamedQuery(
-        name=Series.FIND_SERIES_OF_STUDY,
-        query = "select se from Series se " +
-                "where se.study.studyInstanceUID = ?1"),
-@NamedQuery(
-        name = Series.FIND_SERIES_OF_STUDY_BY_INSTANCE_PURGE_STATE,
-        query = "select se from Series se " +
-                "join fetch se.metadata " +
-                "where se.study.studyInstanceUID = ?1 " +
-                "and se.instancePurgeState = ?2"),
-@NamedQuery(
-        name = Series.FIND_BY_SERIES_IUID_AND_INSTANCE_PURGE_STATE,
-        query = "select se from Series se " +
-                "join fetch se.metadata " +
-                "where se.study.studyInstanceUID = ?1 " +
-                "and se.seriesInstanceUID = ?2 " +
-                "and se.instancePurgeState = ?3"),
-@NamedQuery(
-        name = Series.COUNT_BY_STUDY_UID,
-        query = "select count(se) from Series se " +
-                "where se.study.studyInstanceUID = ?1"),
-@NamedQuery(
-        name = Series.COUNT_BY_SERIES_UID,
-        query = "select count(se) from Series se " +
-                "where se.study.studyInstanceUID = ?1 " +
-                "and se.seriesInstanceUID = ?2"),
-@NamedQuery(
-        name=Series.COUNT_SERIES_OF_STUDY_WITH_OTHER_REJECTION_STATE,
-        query="select count(se) from Series se " +
-                "where se.study = ?1 and se.rejectionState <> ?2"),
-@NamedQuery(
-        name=Series.SERIES_IUIDS_OF_STUDY,
-        query="select se.study.studyInstanceUID, se.seriesInstanceUID from Series se " +
-                "where se.study.studyInstanceUID = ?1"),
-@NamedQuery(
-        name = Series.SCHEDULED_METADATA_UPDATE,
-        query = "select new org.dcm4chee.arc.entity.Series$MetadataUpdate(" +
-                "se.pk, se.version, se.metadataUpdateLoadObjects, se.metadataUpdateFailures, " +
-                "se.instancePurgeState, metadata.storageID, metadata.storagePath) " +
-                "from Series se " +
-                "left join se.metadata metadata " +
-                "where se.metadataScheduledUpdateTime < current_timestamp"),
-@NamedQuery(
-        name = Series.SCHEDULED_PURGE_INSTANCES,
-        query = "select new org.dcm4chee.arc.entity.Series$MetadataUpdate(" +
-                "se.pk, se.version, se.metadataUpdateLoadObjects, se.metadataUpdateFailures, " +
-                "se.instancePurgeState, metadata.storageID, metadata.storagePath) " +
-                "from Series se " +
-                "join se.metadata metadata " +
-                "where se.instancePurgeTime < current_timestamp " +
-                "and se.metadataScheduledUpdateTime is null"),
-@NamedQuery(
-        name=Series.SCHEDULE_METADATA_UPDATE_FOR_PATIENT,
-        query = "update Series se set se.metadataScheduledUpdateTime = current_timestamp " +
-                "where se.study in (select st from Study st where st.patient = ?1) " +
-                "and se.metadata is not null " +
-                "and se.metadataScheduledUpdateTime is null"),
-@NamedQuery(
-        name=Series.SCHEDULE_METADATA_UPDATE_FOR_STUDY,
-        query = "update Series se set se.metadataScheduledUpdateTime = current_timestamp " +
-                "where se.study = ?1 " +
-                "and se.metadata is not null " +
-                "and se.metadataScheduledUpdateTime is null"),
-@NamedQuery(
-        name=Series.SCHEDULE_METADATA_UPDATE_FOR_SERIES,
-        query = "update Series se set se.metadataScheduledUpdateTime = current_timestamp " +
-                "where se.pk = ?1 " +
-                "and se.metadata is not null " +
-                "and se.metadataScheduledUpdateTime is null"),
-@NamedQuery(
-        name=Series.SCHEDULE_METADATA_UPDATE_FOR_SERIES_UID,
-        query = "update Series se set se.metadataScheduledUpdateTime = current_timestamp " +
-                "where se.study in (select st from Study st where st.studyInstanceUID = ?1) " +
-                "and se.seriesInstanceUID = ?2 " +
-                "and se.metadata is not null " +
-                "and se.metadataScheduledUpdateTime is null"),
-@NamedQuery(
-        name = Series.FIND_DISTINCT_MODALITIES,
-        query = "select distinct se.modality from Series se"),
-@NamedQuery(
-        name = Series.FIND_DISTINCT_INSTITUTIONS,
-        query = "select distinct se.institutionName from Series se"),
-@NamedQuery(
-        name=Series.UPDATE_INSTANCE_PURGE_STATE,
-        query = "update Series se set se.instancePurgeState = ?3 " +
-                "where se.pk = ?1 and se.instancePurgeState = ?2 and se.instancePurgeState != ?3"),
-@NamedQuery(
-        name = Series.FIND_BY_STUDY_PK_AND_INSTANCE_PURGE_STATE,
-        query = "select se from Series se join fetch se.metadata where se.study.pk=?1 and se.instancePurgeState=?2"),
-@NamedQuery(
-        name = Series.SCHEDULED_STORAGE_VERIFICATION,
-        query = "select new org.dcm4chee.arc.entity.Series$StorageVerification(" +
-                "se.pk, se.version, se.storageVerificationTime, se.seriesInstanceUID, se.study.studyInstanceUID) " +
-                "from Series se " +
-                "where se.storageVerificationTime < current_timestamp"),
-@NamedQuery(
-        name = Series.SCHEDULED_COMPRESSION,
-        query = "select new org.dcm4chee.arc.entity.Series$Compression(" +
-                "se.study.pk, se.pk, se.version, se.instancePurgeState, se.compressionTransferSyntaxUID, " +
-                "se.compressionImageWriteParams, se.seriesInstanceUID, se.study.studyInstanceUID) " +
-                "from Series se " +
-                "where se.compressionTime < current_timestamp"),
-@NamedQuery(
-        name=Series.INCREMENT_METADATA_UPDATE_FAILURES,
-        query = "update Series se set se.metadataUpdateFailures = se.metadataUpdateFailures + 1, se.metadataScheduledUpdateTime = ?2 " +
-                "where se.pk = ?1"),
-@NamedQuery(
-        name=Series.SET_METADATA,
-        query = "update Series se set se.metadata = ?2, se.metadataUpdateFailures = 0, se.metadataScheduledUpdateTime = null, se.metadataUpdateLoadObjects = false " +
-                "where se.pk = ?1"),
-@NamedQuery(
-        name=Series.CLAIM_STORAGE_VERIFICATION,
-        query = "update Series se set se.storageVerificationTime = ?3, se.version = se.version + 1 " +
-                "where se.pk = ?1 and se.version = ?2"),
-@NamedQuery(
-        name=Series.CLAIM_COMPRESSION,
-        query = "update Series se set se.compressionTime = null, se.version = se.version + 1 " +
-                "where se.pk = ?1 and se.version =?2"),
-@NamedQuery(
-        name=Series.CLAIM_UPDATE_METADATA,
-        query = "update Series se set se.metadataScheduledUpdateTime = null, se.version = se.version + 1 " +
-                "where se.pk = ?1 and se.version = ?2"),
-@NamedQuery(
-        name=Series.CLAIM_PURGE_INSTANCE_RECORDS,
-        query = "update Series se set se.instancePurgeTime = null, se.version = se.version + 1 " +
-                "where se.pk = ?1 and se.version = ?2"),
-@NamedQuery(
-        name=Series.FIND_LAST_MODIFIED_STUDY_LEVEL,
-        query="SELECT p.updatedTime, st.modifiedTime, MAX(se.modifiedTime) from Series se " +
-                "JOIN se.study st " +
-                "JOIN st.patient p " +
-                "where st.studyInstanceUID = ?1 " +
-                "and se.instancePurgeState = ?2 " +
-                "GROUP BY p, st" ),
-@NamedQuery(
-        name = Series.UPDATE_ACCESS_CONTROL_ID,
-        query = "update Series se set se.accessControlID = ?3 " +
-                "where se.seriesInstanceUID = ?2 and se.accessControlID != ?3 and se.study in (" +
-                "select study from Study study where study.studyInstanceUID = ?1)"),
-@NamedQuery(
-        name=Series.FIND_LAST_MODIFIED_SERIES_LEVEL,
-        query="SELECT p.updatedTime, st.modifiedTime, se.modifiedTime from Series se " +
-                "JOIN se.study st " +
-                "JOIN st.patient p " +
-                "where st.studyInstanceUID = ?1 " +
-                "and se.seriesInstanceUID = ?2 " +
-                "and se.instancePurgeState = ?3"),
         @NamedQuery(
-                name = Series.FIND_SERIES_SOP_ROWS_BY_STUDYUID,
+                name = Series.FIND_BY_SERIES_IUID,
+                query = "select se from Series se " +
+                        "join se.study st " +
+                        "where st.studyInstanceUID = ?1 " +
+                        "and se.seriesInstanceUID = ?2 "),
+        @NamedQuery(
+                name = Series.ATTRS_BY_SERIES_IUID,
+                query = "select a.encodedAttributes from Series se " +
+                        "join se.study st " +
+                        "join se.attributesBlob a " +
+                        "where st.studyInstanceUID = ?1 " +
+                        "and se.seriesInstanceUID = ?2 "),
+        @NamedQuery(
+                name = Series.FIND_SERIES_OF_STUDY_BY_STUDY_IUID_EAGER,
+                query = "select se from Series se " +
+                        "join fetch se.study st " +
+                        "join fetch se.attributesBlob " +
+                        "join fetch st.attributesBlob " +
+                        "where st.studyInstanceUID = ?1 "),
+        @NamedQuery(
+                name = Series.FIND_BY_SERIES_IUID_EAGER,
+                query = "select se from Series se " +
+                        "join fetch se.study st " +
+                        "join fetch st.patient p " +
+                        "left join fetch p.patientName " +
+                        "left join fetch st.referringPhysicianName " +
+                        "left join fetch se.performingPhysicianName " +
+                        "join fetch se.attributesBlob " +
+                        "join fetch st.attributesBlob " +
+                        "join fetch p.attributesBlob " +
+                        "where st.studyInstanceUID = ?1 " +
+                        "and se.seriesInstanceUID = ?2"),
+        @NamedQuery(
+                name = Series.SERIES_PKS_OF_STUDY_WITH_UNKNOWN_SIZE,
+                query = "select se.pk from Series se " +
+                        "where se.study.pk = ?1 and se.size = -1"),
+        @NamedQuery(
+                name = Series.SERIES_PKS_OF_STUDY_BY_STUDY_IUID,
+                query = "select se.pk from Series se " +
+                        "where se.study.studyInstanceUID = ?1"),
+        @NamedQuery(name = Series.SIZE_OF_STUDY,
+                query = "select sum(se.size) from Series se " +
+                        "where se.study.pk = ?1 and se.size != -1"),
+        @NamedQuery(
+                name = Series.SET_SERIES_SIZE,
+                query = "update Series se set se.size = ?2 where se.pk = ?1"),
+        @NamedQuery(
+                name = Series.SET_EXTERNAL_RETRIEVE_AET_BY_SERIES_PK,
+                query = "update Series se set se.externalRetrieveAET = ?2 " +
+                        "where se.pk = ?1 and se.externalRetrieveAET != ?2"),
+        @NamedQuery(
+                name = Series.SET_EXTERNAL_RETRIEVE_AET_BY_SERIES_IUID,
+                query = "update Series se set se.externalRetrieveAET = ?2 " +
+                        "where se.seriesInstanceUID = ?1 and se.externalRetrieveAET != ?2"),
+        @NamedQuery(
+                name = Series.DISTINCT_EXTERNAL_RETRIEVE_AET_BY_STUDY_IUID,
+                query = "select distinct se.externalRetrieveAET from Series se " +
+                        "where se.study.studyInstanceUID = ?1"),
+        @NamedQuery(
+                name = Series.RESET_SERIES_SIZE_AND_EXTERNAL_RETRIEVE_AET,
+                query = "update Series se set se.size = -1L, se.externalRetrieveAET = ?2 where se.pk = ?1"),
+        @NamedQuery(
+                name = Series.SET_COMPLETENESS,
+                query = "update Series ser set ser.completeness = ?3 " +
+                        "where ser.seriesInstanceUID = ?2 and ser.completeness != ?3 and ser.study in (" +
+                        "select study from Study study where study.studyInstanceUID = ?1)"),
+        @NamedQuery(
+                name = Series.SET_COMPLETENESS_OF_STUDY,
+                query = "update Series ser set ser.completeness = ?2 " +
+                        "where ser.completeness != ?2 and ser.study in (" +
+                        "select study from Study study where study.studyInstanceUID = ?1)"),
+        @NamedQuery(
+                name = Series.INCREMENT_FAILED_RETRIEVES,
+                query = "update Series ser set ser.failedRetrieves = ser.failedRetrieves + 1, ser.completeness = ?3 " +
+                        "where ser.seriesInstanceUID = ?2 and ser.study in (" +
+                        "select study from Study study where study.studyInstanceUID = ?1)"),
+        @NamedQuery(
+                name = Series.UPDATE_STGVER_FAILURES,
+                query = "update Series ser set ser.failuresOfLastStorageVerification = ?2, ser.size = ?3 " +
+                        "where ser.pk =?1"),
+        @NamedQuery(
+                name = Series.UPDATE_COMPRESSION_FAILURES,
+                query = "update Series ser set ser.compressionFailures = ?2 where ser.pk = ?1"),
+        @NamedQuery(
+                name = Series.UPDATE_COMPRESSION_FAILURES_AND_TSUID,
+                query = "update Series ser set ser.compressionFailures = ?2, ser.transferSyntaxUID = ?3 where ser.pk = ?1"),
+        @NamedQuery(
+                name = Series.UPDATE_COMPRESSION_COMPLETED,
+                query = "update Series ser set ser.compressionFailures = ?2, ser.transferSyntaxUID = ?3, " +
+                        "ser.compressionTransferSyntaxUID = null, ser.compressionImageWriteParams = null " +
+                        "where ser.pk = ?1"),
+        @NamedQuery(
+                name = Series.COUNT_SERIES_OF_STUDY,
+                query = "select count(se) from Series se " +
+                        "where se.study = ?1"),
+        @NamedQuery(
+                name = Series.GET_EXPIRED_SERIES,
+                query = "select se from Series se " +
+                        "where se.expirationDate <= ?1 and se.expirationState in ?2"),
+        @NamedQuery(
+                name = Series.CLAIM_EXPIRED_SERIES,
+                query = "update Series se set se.expirationState = ?3 " +
+                        "where se.pk = ?1 and se.expirationState = ?2 and se.expirationState != ?3"),
+        @NamedQuery(
+                name = Series.EXPIRE_SERIES,
+                query = "update Series se set se.expirationState = ?2 , se.expirationDate = ?3 " +
+                        "where se.study.pk = ?1"),
+        @NamedQuery(
+                name = Series.FIND_SERIES_OF_STUDY,
+                query = "select se from Series se " +
+                        "where se.study.studyInstanceUID = ?1"),
+        @NamedQuery(
+                name = Series.FIND_SERIES_OF_STUDY_BY_INSTANCE_PURGE_STATE,
+                query = "select se from Series se " +
+                        "join fetch se.metadata " +
+                        "where se.study.studyInstanceUID = ?1 " +
+                        "and se.instancePurgeState = ?2"),
+        @NamedQuery(
+                name = Series.FIND_BY_SERIES_IUID_AND_INSTANCE_PURGE_STATE,
+                query = "select se from Series se " +
+                        "join fetch se.metadata " +
+                        "where se.study.studyInstanceUID = ?1 " +
+                        "and se.seriesInstanceUID = ?2 " +
+                        "and se.instancePurgeState = ?3"),
+        @NamedQuery(
+                name = Series.COUNT_BY_STUDY_UID,
+                query = "select count(se) from Series se " +
+                        "where se.study.studyInstanceUID = ?1"),
+        @NamedQuery(
+                name = Series.COUNT_BY_SERIES_UID,
+                query = "select count(se) from Series se " +
+                        "where se.study.studyInstanceUID = ?1 " +
+                        "and se.seriesInstanceUID = ?2"),
+        @NamedQuery(
+                name = Series.COUNT_SERIES_OF_STUDY_WITH_OTHER_REJECTION_STATE,
+                query = "select count(se) from Series se " +
+                        "where se.study = ?1 and se.rejectionState <> ?2"),
+        @NamedQuery(
+                name = Series.SERIES_IUIDS_OF_STUDY,
+                query = "select se.study.studyInstanceUID, se.seriesInstanceUID from Series se " +
+                        "where se.study.studyInstanceUID = ?1"),
+        @NamedQuery(
+                name = Series.SCHEDULED_METADATA_UPDATE,
+                query = "select new org.dcm4chee.arc.entity.Series$MetadataUpdate(" +
+                        "se.pk, se.version, se.metadataUpdateLoadObjects, se.metadataUpdateFailures, " +
+                        "se.instancePurgeState, metadata.storageID, metadata.storagePath) " +
+                        "from Series se " +
+                        "left join se.metadata metadata " +
+                        "where se.metadataScheduledUpdateTime < current_timestamp"),
+        @NamedQuery(
+                name = Series.SCHEDULED_PURGE_INSTANCES,
+                query = "select new org.dcm4chee.arc.entity.Series$MetadataUpdate(" +
+                        "se.pk, se.version, se.metadataUpdateLoadObjects, se.metadataUpdateFailures, " +
+                        "se.instancePurgeState, metadata.storageID, metadata.storagePath) " +
+                        "from Series se " +
+                        "join se.metadata metadata " +
+                        "where se.instancePurgeTime < current_timestamp " +
+                        "and se.metadataScheduledUpdateTime is null"),
+        @NamedQuery(
+                name = Series.SCHEDULE_METADATA_UPDATE_FOR_PATIENT,
+                query = "update Series se set se.metadataScheduledUpdateTime = current_timestamp " +
+                        "where se.study in (select st from Study st where st.patient = ?1) " +
+                        "and se.metadata is not null " +
+                        "and se.metadataScheduledUpdateTime is null"),
+        @NamedQuery(
+                name = Series.SCHEDULE_METADATA_UPDATE_FOR_STUDY,
+                query = "update Series se set se.metadataScheduledUpdateTime = current_timestamp " +
+                        "where se.study = ?1 " +
+                        "and se.metadata is not null " +
+                        "and se.metadataScheduledUpdateTime is null"),
+        @NamedQuery(
+                name = Series.SCHEDULE_METADATA_UPDATE_FOR_SERIES,
+                query = "update Series se set se.metadataScheduledUpdateTime = current_timestamp " +
+                        "where se.pk = ?1 " +
+                        "and se.metadata is not null " +
+                        "and se.metadataScheduledUpdateTime is null"),
+        @NamedQuery(
+                name = Series.SCHEDULE_METADATA_UPDATE_FOR_SERIES_UID,
+                query = "update Series se set se.metadataScheduledUpdateTime = current_timestamp " +
+                        "where se.study in (select st from Study st where st.studyInstanceUID = ?1) " +
+                        "and se.seriesInstanceUID = ?2 " +
+                        "and se.metadata is not null " +
+                        "and se.metadataScheduledUpdateTime is null"),
+        @NamedQuery(
+                name = Series.FIND_DISTINCT_MODALITIES,
+                query = "select distinct se.modality from Series se"),
+        @NamedQuery(
+                name = Series.FIND_DISTINCT_INSTITUTIONS,
+                query = "select distinct se.institutionName from Series se"),
+        @NamedQuery(
+                name = Series.UPDATE_INSTANCE_PURGE_STATE,
+                query = "update Series se set se.instancePurgeState = ?3 " +
+                        "where se.pk = ?1 and se.instancePurgeState = ?2 and se.instancePurgeState != ?3"),
+        @NamedQuery(
+                name = Series.FIND_BY_STUDY_PK_AND_INSTANCE_PURGE_STATE,
+                query = "select se from Series se join fetch se.metadata where se.study.pk=?1 and se.instancePurgeState=?2"),
+        @NamedQuery(
+                name = Series.SCHEDULED_STORAGE_VERIFICATION,
+                query = "select new org.dcm4chee.arc.entity.Series$StorageVerification(" +
+                        "se.pk, se.version, se.storageVerificationTime, se.seriesInstanceUID, se.study.studyInstanceUID) " +
+                        "from Series se " +
+                        "where se.storageVerificationTime < current_timestamp"),
+        @NamedQuery(
+                name = Series.SCHEDULED_COMPRESSION,
+                query = "select new org.dcm4chee.arc.entity.Series$Compression(" +
+                        "se.study.pk, se.pk, se.version, se.instancePurgeState, se.compressionTransferSyntaxUID, " +
+                        "se.compressionImageWriteParams, se.seriesInstanceUID, se.study.studyInstanceUID) " +
+                        "from Series se " +
+                        "where se.compressionTime < current_timestamp"),
+        @NamedQuery(
+                name = Series.INCREMENT_METADATA_UPDATE_FAILURES,
+                query = "update Series se set se.metadataUpdateFailures = se.metadataUpdateFailures + 1, se.metadataScheduledUpdateTime = ?2 " +
+                        "where se.pk = ?1"),
+        @NamedQuery(
+                name = Series.SET_METADATA,
+                query = "update Series se set se.metadata = ?2, se.metadataUpdateFailures = 0, se.metadataScheduledUpdateTime = null, se.metadataUpdateLoadObjects = false " +
+                        "where se.pk = ?1"),
+        @NamedQuery(
+                name = Series.CLAIM_STORAGE_VERIFICATION,
+                query = "update Series se set se.storageVerificationTime = ?3, se.version = se.version + 1 " +
+                        "where se.pk = ?1 and se.version = ?2"),
+        @NamedQuery(
+                name = Series.CLAIM_COMPRESSION,
+                query = "update Series se set se.compressionTime = null, se.version = se.version + 1 " +
+                        "where se.pk = ?1 and se.version =?2"),
+        @NamedQuery(
+                name = Series.CLAIM_UPDATE_METADATA,
+                query = "update Series se set se.metadataScheduledUpdateTime = null, se.version = se.version + 1 " +
+                        "where se.pk = ?1 and se.version = ?2"),
+        @NamedQuery(
+                name = Series.CLAIM_PURGE_INSTANCE_RECORDS,
+                query = "update Series se set se.instancePurgeTime = null, se.version = se.version + 1 " +
+                        "where se.pk = ?1 and se.version = ?2"),
+        @NamedQuery(
+                name = Series.FIND_LAST_MODIFIED_STUDY_LEVEL,
+                query = "SELECT p.updatedTime, st.modifiedTime, MAX(se.modifiedTime) from Series se " +
+                        "JOIN se.study st " +
+                        "JOIN st.patient p " +
+                        "where st.studyInstanceUID = ?1 " +
+                        "and se.instancePurgeState = ?2 " +
+                        "GROUP BY p, st"),
+        @NamedQuery(
+                name = Series.UPDATE_ACCESS_CONTROL_ID,
+                query = "update Series se set se.accessControlID = ?3 " +
+                        "where se.seriesInstanceUID = ?2 and se.accessControlID != ?3 and se.study in (" +
+                        "select study from Study study where study.studyInstanceUID = ?1)"),
+        @NamedQuery(
+                name = Series.FIND_LAST_MODIFIED_SERIES_LEVEL,
+                query = "SELECT p.updatedTime, st.modifiedTime, se.modifiedTime from Series se " +
+                        "JOIN se.study st " +
+                        "JOIN st.patient p " +
+                        "where st.studyInstanceUID = ?1 " +
+                        "and se.seriesInstanceUID = ?2 " +
+                        "and se.instancePurgeState = ?3"),
+
+        @NamedQuery(
+                name = Series.GET_MODALITY,
+                query = "select distinct se.modality from Series se where se.modality is not null order by se.modality"
+        ),
+
+        @NamedQuery(
+                name = Series.SENDING_AET,
+                query = "SELECT DISTINCT s.sendingAET FROM Series s ORDER BY s.sendingAET"
+        ),
+
+
+        @NamedQuery(
+                name = Series.FIND_STUDIES_NAMED,
                 query =
-                        "SELECT s.seriesInstanceUID, i.sopInstanceUID " +
-                                "FROM Instance i " +
-                                "JOIN i.series s " +
-                                "JOIN s.study st " +
-                                "WHERE st.studyInstanceUID = :studyUID " +
-                                "ORDER BY s.seriesInstanceUID, i.sopInstanceUID"
-        )
+                        "SELECT s.studyInstanceUID, s.studyID, s.studyDate, s.studyTime, s.studyDescription, " +
+                                "       pn.alphabeticName, pi.id, " +
+                                "       COALESCE(SUM(se.size), 0), " +
+                                "       se.sendingAET, se.modality " +
+                                "FROM Series se " +
+                                "JOIN se.study s " +
+                                "LEFT JOIN s.patient p " +
+                                "LEFT JOIN p.patientName pn " +
+                                "LEFT JOIN p.patientIDs pi " +
+                                "WHERE " +
+                                "  (:modality IS NULL OR se.modality = :modality) AND " +
+                                "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
+                                "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
+                                "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
+                                "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
+                                "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
+                                "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
+                                "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
+                                "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
+                                "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
+                                "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
+                                "  (:end_time IS NULL OR s.studyTime <= :end_time) " +
+                                "GROUP BY s.studyInstanceUID, s.studyID, s.studyDate, s.studyTime, s.studyDescription, " +
+                                "         pn.alphabeticName, pi.id, se.sendingAET, se.modality " +
+                                "ORDER BY s.studyDate DESC, s.studyTime DESC"
+        ),
+
+                @NamedQuery(
+                        name = Series.COUNT_STUDIES_NAMED,
+                        query =
+                                "SELECT COUNT(DISTINCT s.studyInstanceUID) " +
+                                        "FROM Series se " +
+                                        "JOIN se.study s " +
+                                        "LEFT JOIN s.patient p " +
+                                        "LEFT JOIN p.patientName pn " +
+                                        "LEFT JOIN p.patientIDs pi " +
+                                        "WHERE " +
+                                        "  (:modality IS NULL OR se.modality = :modality) AND " +
+                                        "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
+                                        "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
+                                        "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
+                                        "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
+                                        "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
+                                        "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
+                                        "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
+                                        "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
+                                        "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
+                                        "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
+                                        "  (:end_time IS NULL OR s.studyTime <= :end_time)"
+                ),
+
+                @NamedQuery(
+                        name = Series.SIZE_STUDIES_NAMED,
+                        query =
+                                "SELECT COALESCE(SUM(se.size),0)/1000000.0 " +
+                                        "FROM Series se " +
+                                        "JOIN se.study s " +
+                                        "LEFT JOIN s.patient p " +
+                                        "LEFT JOIN p.patientName pn " +
+                                        "LEFT JOIN p.patientIDs pi " +
+                                        "WHERE " +
+                                        "  (:modality IS NULL OR se.modality = :modality) AND " +
+                                        "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
+                                        "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
+                                        "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
+                                        "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
+                                        "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
+                                        "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
+                                        "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
+                                        "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
+                                        "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
+                                        "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
+                                        "  (:end_time IS NULL OR s.studyTime <= :end_time)"
+                )
 })
 @Entity
 @Table(name = "series",
-    uniqueConstraints = @UniqueConstraint(columnNames = { "study_fk", "series_iuid" }),
-    indexes = {
-        @Index(columnList = "created_time"),
-        @Index(columnList = "series_iuid"),
-        @Index(columnList = "access_control_id"),
-        @Index(columnList = "rejection_state"),
-        @Index(columnList = "series_no"),
-        @Index(columnList = "modality"),
-        @Index(columnList = "sop_cuid"),
-        @Index(columnList = "tsuid"),
-        @Index(columnList = "station_name"),
-        @Index(columnList = "pps_start_date"),
-        @Index(columnList = "pps_start_time"),
-        @Index(columnList = "body_part"),
-        @Index(columnList = "laterality"),
-        @Index(columnList = "series_desc"),
-        @Index(columnList = "institution"),
-        @Index(columnList = "department"),
-        @Index(columnList = "series_custom1"),
-        @Index(columnList = "series_custom2"),
-        @Index(columnList = "series_custom3"),
-        @Index(columnList = "sending_aet"),
-        @Index(columnList = "receiving_aet"),
-        @Index(columnList = "sending_pres_addr"),
-        @Index(columnList = "receiving_pres_addr"),
-        @Index(columnList = "sending_hl7_app"),
-        @Index(columnList = "sending_hl7_facility"),
-        @Index(columnList = "receiving_hl7_app"),
-        @Index(columnList = "receiving_hl7_facility"),
-        @Index(columnList = "expiration_state"),
-        @Index(columnList = "expiration_date"),
-        @Index(columnList = "failed_retrieves"),
-        @Index(columnList = "completeness"),
-        @Index(columnList = "metadata_update_time"),
-        @Index(columnList = "metadata_update_failures"),
-        @Index(columnList = "inst_purge_time"),
-        @Index(columnList = "inst_purge_state"),
-        @Index(columnList = "stgver_time"),
-        @Index(columnList = "stgver_failures"),
-        @Index(columnList = "compress_time"),
-        @Index(columnList = "compress_failures")
-})
+        uniqueConstraints = @UniqueConstraint(columnNames = {"study_fk", "series_iuid"}),
+        indexes = {
+                @Index(columnList = "created_time"),
+                @Index(columnList = "series_iuid"),
+                @Index(columnList = "access_control_id"),
+                @Index(columnList = "rejection_state"),
+                @Index(columnList = "series_no"),
+                @Index(columnList = "modality"),
+                @Index(columnList = "sop_cuid"),
+                @Index(columnList = "tsuid"),
+                @Index(columnList = "station_name"),
+                @Index(columnList = "pps_start_date"),
+                @Index(columnList = "pps_start_time"),
+                @Index(columnList = "body_part"),
+                @Index(columnList = "laterality"),
+                @Index(columnList = "series_desc"),
+                @Index(columnList = "institution"),
+                @Index(columnList = "department"),
+                @Index(columnList = "series_custom1"),
+                @Index(columnList = "series_custom2"),
+                @Index(columnList = "series_custom3"),
+                @Index(columnList = "sending_aet"),
+                @Index(columnList = "receiving_aet"),
+                @Index(columnList = "sending_pres_addr"),
+                @Index(columnList = "receiving_pres_addr"),
+                @Index(columnList = "sending_hl7_app"),
+                @Index(columnList = "sending_hl7_facility"),
+                @Index(columnList = "receiving_hl7_app"),
+                @Index(columnList = "receiving_hl7_facility"),
+                @Index(columnList = "expiration_state"),
+                @Index(columnList = "expiration_date"),
+                @Index(columnList = "failed_retrieves"),
+                @Index(columnList = "completeness"),
+                @Index(columnList = "metadata_update_time"),
+                @Index(columnList = "metadata_update_failures"),
+                @Index(columnList = "inst_purge_time"),
+                @Index(columnList = "inst_purge_state"),
+                @Index(columnList = "stgver_time"),
+                @Index(columnList = "stgver_failures"),
+                @Index(columnList = "compress_time"),
+                @Index(columnList = "compress_failures")
+        })
 public class Series {
 
     public static final String FIND_BY_SERIES_IUID = "Series.findBySeriesIUID";
@@ -386,7 +465,7 @@ public class Series {
     public static final String COUNT_SERIES_OF_STUDY = "Series.countSeriesOfStudy";
     public static final String SERIES_PKS_OF_STUDY_WITH_UNKNOWN_SIZE = "Series.seriesPKsOfStudyWithUnknownSize";
     public static final String SERIES_PKS_OF_STUDY_BY_STUDY_IUID = "Series.seriesPKsOfStudyByStudyPk";
-    public static final String SIZE_OF_STUDY="Series.sizeOfStudy";
+    public static final String SIZE_OF_STUDY = "Series.sizeOfStudy";
     public static final String SET_SERIES_SIZE = "Series.SetSeriesSize";
     public static final String SET_EXTERNAL_RETRIEVE_AET_BY_SERIES_PK = "Series.SetExternalRetrieveAETBySeriesPK";
     public static final String SET_EXTERNAL_RETRIEVE_AET_BY_SERIES_IUID = "Series.SetExternalRetrieveAETBySeriesUID";
@@ -430,9 +509,12 @@ public class Series {
     public static final String FIND_LAST_MODIFIED_STUDY_LEVEL = "Series.findLastModifiedStudyLevel";
     public static final String FIND_LAST_MODIFIED_SERIES_LEVEL = "Series.findLastModifiedSeriesLevel";
     public static final String UPDATE_ACCESS_CONTROL_ID = "Series.UpdateAccessControlID";
-    public static final String FIND_SERIES_SOP_ROWS_BY_STUDYUID ="Series.findSeriesAndSopRowsByStudyInstanceUID";
-
-    public enum InstancePurgeState { NO, PURGED, FAILED_TO_PURGE }
+    public static final String GET_MODALITY = "Series.GetModalities";
+    public static final String SENDING_AET = "Series.SendingAET";
+    public static final String FIND_STUDIES_NAMED   = "Series.findStudiesNamed";
+    public static final String COUNT_STUDIES_NAMED  = "Series.countStudiesNamed";
+    public static final String SIZE_STUDIES_NAMED   = "Series.sizeStudiesNamed";
+    public enum InstancePurgeState {NO, PURGED, FAILED_TO_PURGE}
 
     public static class MetadataUpdate {
         public final Long seriesPk;
@@ -517,13 +599,13 @@ public class Series {
     }
 
     @Id
-    @GeneratedValue(strategy=GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "pk")
     private long pk;
 
     @Version
     @Column(name = "version")
-    private long version;    
+    private long version;
 
     @Basic(optional = false)
     @Temporal(TemporalType.TIMESTAMP)
@@ -718,11 +800,11 @@ public class Series {
     @Column(name = "compress_failures")
     private int compressionFailures;
 
-    @OneToOne(cascade=CascadeType.ALL, orphanRemoval = true, optional = false)
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, optional = false)
     @JoinColumn(name = "dicomattrs_fk")
     private AttributesBlob attributesBlob;
 
-    @OneToOne(cascade=CascadeType.ALL, orphanRemoval = true)
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "perf_phys_name_fk")
     private PersonName performingPhysicianName;
 
@@ -738,7 +820,7 @@ public class Series {
     @JoinColumn(name = "series_fk")
     private Collection<SeriesRequestAttributes> requestAttributes;
 
-    @OneToMany(mappedBy = "series", cascade=CascadeType.ALL)
+    @OneToMany(mappedBy = "series", cascade = CascadeType.ALL)
     private Collection<SeriesQueryAttributes> queryAttributes;
 
     @ManyToOne(optional = false)
@@ -1116,8 +1198,8 @@ public class Series {
     public void setCompressionImageWriteParams(Property[] imageWriteParams) {
         this.compressionImageWriteParams = imageWriteParams.length > 0
                 ? StringUtils.concat(
-                    Stream.of(imageWriteParams).map(Property::toString).toArray(String[]::new),
-                    '\\')
+                Stream.of(imageWriteParams).map(Property::toString).toArray(String[]::new),
+                '\\')
                 : null;
     }
 
@@ -1181,7 +1263,7 @@ public class Series {
     }
 
     public void setAttributes(Attributes attrs, AttributeFilter filter, boolean withOriginalAttributesSequence,
-            FuzzyStr fuzzyStr) {
+                              FuzzyStr fuzzyStr) {
         seriesInstanceUID = attrs.getString(Tag.SeriesInstanceUID);
         seriesNumber = getInt(attrs, Tag.SeriesNumber);
         seriesDescription = attrs.getString(Tag.SeriesDescription, "*");
@@ -1202,10 +1284,10 @@ public class Series {
         Date dt = attrs.getDate(Tag.PerformedProcedureStepStartDateAndTime);
         if (dt != null) {
             performedProcedureStepStartDate = DateUtils.formatDA(null, dt);
-            performedProcedureStepStartTime = 
-                attrs.containsValue(Tag.PerformedProcedureStepStartDate)
-                    ? DateUtils.formatTM(null, dt)
-                    : "*";
+            performedProcedureStepStartTime =
+                    attrs.containsValue(Tag.PerformedProcedureStepStartDate)
+                            ? DateUtils.formatTM(null, dt)
+                            : "*";
         } else {
             performedProcedureStepStartDate = "*";
             performedProcedureStepStartTime = "*";
@@ -1213,12 +1295,12 @@ public class Series {
         performingPhysicianName = PersonName.valueOf(
                 attrs.getString(Tag.PerformingPhysicianName), fuzzyStr,
                 performingPhysicianName);
-        seriesCustomAttribute1 = 
-            AttributeFilter.selectStringValue(attrs, filter.getCustomAttribute1(), "*");
+        seriesCustomAttribute1 =
+                AttributeFilter.selectStringValue(attrs, filter.getCustomAttribute1(), "*");
         seriesCustomAttribute2 =
-            AttributeFilter.selectStringValue(attrs, filter.getCustomAttribute2(), "*");
+                AttributeFilter.selectStringValue(attrs, filter.getCustomAttribute2(), "*");
         seriesCustomAttribute3 =
-            AttributeFilter.selectStringValue(attrs, filter.getCustomAttribute3(), "*");
+                AttributeFilter.selectStringValue(attrs, filter.getCustomAttribute3(), "*");
 
         Attributes blobAttrs = new Attributes(attrs, filter.getSelection(withOriginalAttributesSequence));
         if (attributesBlob == null)
