@@ -52,65 +52,124 @@ import org.dcm4chee.arc.conf.SPSStatus;
 
 import java.util.*;
 
-/**
- * @author Gunter Zeilinger <gunterze@gmail.com>
- * @author Vrinda Nayak <vrinda.nayak@j4care.com>
- * @since Jun 2016
- */
 @NamedQueries({
-@NamedQuery(
-        name = MWLItem.FIND_BY_STUDY_IUID_EAGER,
-        query = "select mwl from MWLItem mwl " +
-                "join fetch mwl.attributesBlob " +
-                "where mwl.studyInstanceUID = ?1"),
-@NamedQuery(
-        name = MWLItem.FIND_BY_PATIENT,
-        query = "select mwl from MWLItem mwl " +
-                "where mwl.patient = ?1"),
-@NamedQuery(
-        name = MWLItem.FIND_BY_STUDY_UID_AND_SPS_ID,
-        query = "select mwl from MWLItem mwl " +
-                "where mwl.studyInstanceUID = ?1 " +
-                "and mwl.scheduledProcedureStepID = ?2"),
-@NamedQuery(
-        name = MWLItem.ATTRS_BY_STUDY_UID_AND_SPS_ID,
-        query = "select mwl.attributesBlob.encodedAttributes, mwl.patient.attributesBlob.encodedAttributes from MWLItem mwl " +
-                "where mwl.studyInstanceUID = ?1 " +
-                "and mwl.scheduledProcedureStepID = ?2"),
-@NamedQuery(
-        name = MWLItem.FIND_BY_STUDY_UID_AND_SPS_ID_EAGER,
-        query = "select mwl from MWLItem mwl " +
-                "join fetch mwl.attributesBlob " +
-                "where mwl.studyInstanceUID = ?1 " +
-                "and mwl.scheduledProcedureStepID = ?2"),
-@NamedQuery(
-        name = MWLItem.FIND_PK_BY_STATUS_AND_UPDATED_BEFORE,
-        query = "select mwl.pk from MWLItem mwl " +
-                "where mwl.status = ?1 " +
-                "and mwl.updatedTime < ?2"),
+        @NamedQuery(
+                name = MWLItem.FIND_BY_STUDY_IUID_EAGER,
+                query = "select mwl from MWLItem mwl " +
+                        "join fetch mwl.attributesBlob " +
+                        "where mwl.studyInstanceUID = ?1"),
+        @NamedQuery(
+                name = MWLItem.FIND_BY_PATIENT,
+                query = "select mwl from MWLItem mwl " +
+                        "where mwl.patient = ?1"),
+        @NamedQuery(
+                name = MWLItem.FIND_BY_STUDY_UID_AND_SPS_ID,
+                query = "select mwl from MWLItem mwl " +
+                        "where mwl.studyInstanceUID = ?1 " +
+                        "and mwl.scheduledProcedureStepID = ?2"),
+        @NamedQuery(
+                name = MWLItem.ATTRS_BY_STUDY_UID_AND_SPS_ID,
+                query = "select mwl.attributesBlob.encodedAttributes, mwl.patient.attributesBlob.encodedAttributes from MWLItem mwl " +
+                        "where mwl.studyInstanceUID = ?1 " +
+                        "and mwl.scheduledProcedureStepID = ?2"),
+        @NamedQuery(
+                name = MWLItem.FIND_BY_STUDY_UID_AND_SPS_ID_EAGER,
+                query = "select mwl from MWLItem mwl " +
+                        "join fetch mwl.attributesBlob " +
+                        "where mwl.studyInstanceUID = ?1 " +
+                        "and mwl.scheduledProcedureStepID = ?2"),
+        @NamedQuery(
+                name = MWLItem.FIND_PK_BY_STATUS_AND_UPDATED_BEFORE,
+                query = "select mwl.pk from MWLItem mwl " +
+                        "where mwl.status = ?1 " +
+                        "and mwl.updatedTime < ?2"),
 
-@NamedQuery(
-        name = MWLItem.FIND_BY_PK,
-        query = "select mwl from MWLItem mwl " +
-                "where mwl.pk = ?1"),
-@NamedQuery(
-        name = MWLItem.FIND_DISTINCT_INSTITUTIONS,
-        query = "select distinct mwl.institutionName from MWLItem mwl"),
-@NamedQuery(
-        name = MWLItem.IDS_BY_PATIENT_AND_STATUS,
-        query = "select new org.dcm4chee.arc.entity.MWLItem$IDs(mwl.scheduledProcedureStepID, mwl.studyInstanceUID) " +
-                "from MWLItem mwl " +
-                "where mwl.patient = ?1 " +
-                "and mwl.status = ?2"),
-@NamedQuery(
-        name = MWLItem.FIND_BY_ACCESSION_NO_EAGER,
-        query = "select mwl from MWLItem mwl " +
-                "join fetch mwl.attributesBlob " +
-                "where mwl.accessionNumber = ?1")
+        @NamedQuery(
+                name = MWLItem.FIND_BY_PK,
+                query = "select mwl from MWLItem mwl " +
+                        "where mwl.pk = ?1"),
+        @NamedQuery(
+                name = MWLItem.FIND_DISTINCT_INSTITUTIONS,
+                query = "select distinct mwl.institutionName from MWLItem mwl"),
+        @NamedQuery(
+                name = MWLItem.IDS_BY_PATIENT_AND_STATUS,
+                query = "select new org.dcm4chee.arc.entity.MWLItem$IDs(mwl.scheduledProcedureStepID, mwl.studyInstanceUID) " +
+                        "from MWLItem mwl " +
+                        "where mwl.patient = ?1 " +
+                        "and mwl.status = ?2"),
+        @NamedQuery(
+                name = MWLItem.FIND_BY_ACCESSION_NO_EAGER,
+                query = "select mwl from MWLItem mwl " +
+                        "join fetch mwl.attributesBlob " +
+                        "where mwl.accessionNumber = ?1"),
+        @NamedQuery(
+                name = MWLItem.FIND_DISTINCT_WORKLIST_LABELS,
+                query = "select distinct mwl.worklistLabel from MWLItem mwl where mwl.worklistLabel is not null order by mwl.worklistLabel"
+        ),
+        @NamedQuery(
+                name = MWLItem.FIND_DISTINCT_MODALITIES,
+                query = "SELECT DISTINCT mwl.modality FROM MWLItem mwl WHERE mwl.modality IS NOT NULL ORDER BY mwl.modality"
+        ),
+        @NamedQuery(
+                name = MWLItem.FIND_DISTINCT_INSTITUTIONS_NEW,
+                query = "SELECT DISTINCT mwl.institutionName FROM MWLItem mwl WHERE mwl.institutionName IS NOT NULL ORDER BY mwl.institutionName"
+        ),
+        @NamedQuery(
+                name = MWLItem.FIND_DISTINCT_DEPARTMENTS,
+                query = "SELECT DISTINCT mwl.institutionalDepartmentName FROM MWLItem mwl WHERE mwl.institutionalDepartmentName IS NOT NULL ORDER BY mwl.institutionalDepartmentName"
+        ),
+        @NamedQuery(
+                name = MWLItem.FIND_MWL_ITEMS,
+                query =
+                        "SELECT mwl.accessionNumber, mwl.admissionID, mwl.scheduledStartDate, mwl.scheduledStartTime, " +
+                                "mwl.studyInstanceUID, mwl.modality, mwl.institutionName, mwl.institutionalDepartmentName, mwl.status, " +
+                                "mwl.worklistLabel, mwl.requestedProcedureID, mwl.scheduledProcedureStepID, mwl.createdTime, mwl.updatedTime, " +
+                                "COALESCE(pn.alphabeticName, 'N/A') " +
+                                "FROM MWLItem mwl " +
+                                "LEFT JOIN mwl.patient p LEFT JOIN p.patientName pn " +
+                                "WHERE (:accessionNumber IS NULL OR mwl.accessionNumber = :accessionNumber) " +
+                                "AND (:admissionID IS NULL OR mwl.admissionID = :admissionID) " +
+                                "AND (:spsDate IS NULL OR mwl.scheduledStartDate = :spsDate) " +
+                                "AND ((:startDate IS NULL OR :endDate IS NULL) OR mwl.scheduledStartDate BETWEEN :startDate AND :endDate) " +
+                                "AND ((:startTime IS NULL OR :endTime IS NULL) OR mwl.scheduledStartTime BETWEEN :startTime AND :endTime) " +
+                                "AND (:studyIuid IS NULL OR mwl.studyInstanceUID = :studyIuid) " +
+                                "AND (:modality IS NULL OR mwl.modality = :modality) " +
+                                "AND (:institution IS NULL OR mwl.institutionName = :institution) " +
+                                "AND (:department IS NULL OR mwl.institutionalDepartmentName = :department) " +
+                                "AND (:status IS NULL OR mwl.status = :status) " +
+                                "AND (:worklistLabel IS NULL OR LOWER(mwl.worklistLabel) LIKE :worklistLabel) " +
+                                "AND (:reqProcId IS NULL OR mwl.requestedProcedureID = :reqProcId) " +
+                                "AND (:spsId IS NULL OR mwl.scheduledProcedureStepID = :spsId) " +
+                                "AND (:patientName IS NULL OR LOWER(pn.alphabeticName) LIKE :patientName) " +
+                                "AND (:patientId IS NULL OR EXISTS (SELECT 1 FROM org.dcm4chee.arc.entity.PatientID pid WHERE pid.patient = p AND pid.id = :patientId)) " +
+                                "ORDER BY mwl.scheduledStartDate DESC, mwl.scheduledStartTime DESC, mwl.createdTime DESC"
+        ),
+        @NamedQuery(
+                name = MWLItem.FIND_COUNT_MWL_ITEMS,
+                query =
+                        "SELECT COUNT(mwl) " +
+                                "FROM MWLItem mwl " +
+                                "LEFT JOIN mwl.patient p LEFT JOIN p.patientName pn " +
+                                "WHERE (:accessionNumber IS NULL OR mwl.accessionNumber = :accessionNumber) " +
+                                "AND (:admissionID IS NULL OR mwl.admissionID = :admissionID) " +
+                                "AND (:spsDate IS NULL OR mwl.scheduledStartDate = :spsDate) " +
+                                "AND ((:startDate IS NULL OR :endDate IS NULL) OR mwl.scheduledStartDate BETWEEN :startDate AND :endDate) " +
+                                "AND ((:startTime IS NULL OR :endTime IS NULL) OR mwl.scheduledStartTime BETWEEN :startTime AND :endTime) " +
+                                "AND (:studyIuid IS NULL OR mwl.studyInstanceUID = :studyIuid) " +
+                                "AND (:modality IS NULL OR mwl.modality = :modality) " +
+                                "AND (:institution IS NULL OR mwl.institutionName = :institution) " +
+                                "AND (:department IS NULL OR mwl.institutionalDepartmentName = :department) " +
+                                "AND (:status IS NULL OR mwl.status = :status) " +
+                                "AND (:worklistLabel IS NULL OR LOWER(mwl.worklistLabel) LIKE :worklistLabel) " +
+                                "AND (:reqProcId IS NULL OR mwl.requestedProcedureID = :reqProcId) " +
+                                "AND (:spsId IS NULL OR mwl.scheduledProcedureStepID = :spsId) " +
+                                "AND (:patientName IS NULL OR LOWER(pn.alphabeticName) LIKE :patientName) " +
+                                "AND (:patientId IS NULL OR EXISTS (SELECT 1 FROM org.dcm4chee.arc.entity.PatientID pid WHERE pid.patient = p AND pid.id = :patientId))"
+        )
 })
 @Entity
 @Table(name = "mwl_item",
-        uniqueConstraints = @UniqueConstraint(columnNames = { "study_iuid", "sps_id" }),
+        uniqueConstraints = @UniqueConstraint(columnNames = {"study_iuid", "sps_id"}),
         indexes = {
                 @Index(columnList = "updated_time"),
                 @Index(columnList = "worklist_label"),
@@ -138,6 +197,12 @@ public class MWLItem {
     public static final String IDS_BY_PATIENT_AND_STATUS = "MWLItem.idsByPatientAndStatus";
     public static final String FIND_BY_ACCESSION_NO_EAGER = "MWLItem.findByAccessionNoEager";
     public static final String FIND_DISTINCT_INSTITUTIONS = "MWLItem.findDistinctInstitutions";
+    public static final String FIND_DISTINCT_WORKLIST_LABELS = "MWLItem.findDistinctWorklistLabels";
+    public static final String FIND_DISTINCT_MODALITIES = "MWLItem.findDistinctModalities";
+    public static final String FIND_DISTINCT_INSTITUTIONS_NEW = "MWLItem.findDistinctInstitutionsNew";
+    public static final String FIND_DISTINCT_DEPARTMENTS = "MWLItem.findDistinctDepartments";
+    public static final String FIND_MWL_ITEMS = "MWLItem.findMwlItems";
+    public static final String FIND_COUNT_MWL_ITEMS = "MWLItem.countMwlItems";
 
     public static class IDs {
         public final String scheduledProcedureStepID;

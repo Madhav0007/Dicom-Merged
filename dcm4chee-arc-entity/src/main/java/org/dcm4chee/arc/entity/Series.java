@@ -63,7 +63,7 @@ import java.util.stream.Stream;
  * @author Damien Evans <damien.daddy@gmail.com>
  * @author Justin Falk <jfalkmu@gmail.com>
  * @author Gunter Zeilinger <gunterze@gmail.com>
- * @author Michael Backhaus <michael.backhaus@agfa.com>
+ * @author Michael Backhaus <michael.backhaus@agfa.com>@NamedQueries
  * @author Vrinda Nayak <vrinda.nayak@j4care.com>
  */
 @NamedQueries({
@@ -321,7 +321,17 @@ import java.util.stream.Stream;
                 "JOIN st.patient p " +
                 "where st.studyInstanceUID = ?1 " +
                 "and se.seriesInstanceUID = ?2 " +
-                "and se.instancePurgeState = ?3")
+                "and se.instancePurgeState = ?3"),
+        @NamedQuery(
+                name = Series.FIND_SERIES_SOP_ROWS_BY_STUDYUID,
+                query =
+                        "SELECT s.seriesInstanceUID, i.sopInstanceUID " +
+                                "FROM Instance i " +
+                                "JOIN i.series s " +
+                                "JOIN s.study st " +
+                                "WHERE st.studyInstanceUID = :studyUID " +
+                                "ORDER BY s.seriesInstanceUID, i.sopInstanceUID"
+        )
 })
 @Entity
 @Table(name = "series",
@@ -420,6 +430,7 @@ public class Series {
     public static final String FIND_LAST_MODIFIED_STUDY_LEVEL = "Series.findLastModifiedStudyLevel";
     public static final String FIND_LAST_MODIFIED_SERIES_LEVEL = "Series.findLastModifiedSeriesLevel";
     public static final String UPDATE_ACCESS_CONTROL_ID = "Series.UpdateAccessControlID";
+    public static final String FIND_SERIES_SOP_ROWS_BY_STUDYUID ="Series.findSeriesAndSopRowsByStudyInstanceUID";
 
     public enum InstancePurgeState { NO, PURGED, FAILED_TO_PURGE }
 
