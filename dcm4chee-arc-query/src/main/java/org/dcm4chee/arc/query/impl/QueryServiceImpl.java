@@ -400,10 +400,7 @@ class QueryServiceImpl implements QueryService {
 
     @Override
     public List<String> listDistinctSendingAETs() {
-        return em.createQuery(
-                        "SELECT DISTINCT s.sendingAET FROM org.dcm4chee.arc.entity.Series s " +
-                                "ORDER BY s.sendingAET",
-                        String.class)
+        return em.createNamedQuery(Series.SENDING_AET, String.class)
                 .getResultList();
     }
 
@@ -1307,49 +1304,26 @@ class QueryServiceImpl implements QueryService {
 
     @Override
     public List<String> getModalities() {
-
-        String jpql = "SELECT DISTINCT s.modality FROM Series s WHERE s.modality IS NOT NULL ORDER BY s.modality";
-        TypedQuery<String> q = em.createQuery(jpql, String.class);
-        List<String> result = q.getResultList();
-        return result == null ? Collections.emptyList() : result;
+        return em.createNamedQuery(Series.GET_MODALITY, String.class)
+                .getResultList();
     }
 
     @Override
     public List<Object[]> getStudyCountsForRange(String startDateYyyyMMdd, String endDateYyyyMMdd,
                                                  String modality, String sendingAet) {
-        String jpql = "SELECT s.studyDate, COUNT(DISTINCT s.studyInstanceUID) " +
-                "FROM Study s " +
-                "LEFT JOIN Series se ON se.study = s " +
-                "WHERE s.studyDate BETWEEN :startDate AND :endDate " +
-                "AND (:modality IS NULL OR se.modality = :modality) " +
-                "AND (:sendingAet IS NULL OR se.sendingAET = :sendingAet) " +
-                "GROUP BY s.studyDate " +
-                "ORDER BY s.studyDate";
-
-        TypedQuery<Object[]> q = em.createQuery(jpql, Object[].class);
-        q.setParameter("startDate", startDateYyyyMMdd);
-        q.setParameter("endDate", endDateYyyyMMdd);
-        q.setParameter("modality", modality);
-        q.setParameter("sendingAet", sendingAet);
-
-        List<Object[]> rows = q.getResultList();
-        return rows == null ? Collections.emptyList() : rows;
+        return em.createNamedQuery(Study.GET_STUDY_TREND, Object[].class)
+                .setParameter("startDate", startDateYyyyMMdd)
+                .setParameter("endDate", endDateYyyyMMdd)
+                .setParameter("modality", modality)
+                .setParameter("sendingAet", sendingAet)
+                .getResultList();
     }
 
     @Override
     public List<Object[]> getStudySizesForRange(String startDateYyyyMMdd, String endDateYyyyMMdd,
                                                 String modality, String sendingAet) {
-        String jpql =
-                "SELECT s.studyDate, COALESCE(SUM(se.size), 0) / 1000000.0 " +
-                        "FROM Study s " +
-                        "LEFT JOIN Series se ON se.study = s " +
-                        "  AND (:modality IS NULL OR se.modality = :modality) " +
-                        "  AND (:sendingAET IS NULL OR se.sendingAET = :sendingAET) " +
-                        "WHERE s.studyDate BETWEEN :start AND :end " +
-                        "GROUP BY s.studyDate " +
-                        "ORDER BY s.studyDate";
 
-        TypedQuery<Object[]> q = em.createQuery(jpql, Object[].class);
+        TypedQuery<Object[]> q = em.createNamedQuery(Study.GET_STUDY_SIZE_TREND, Object[].class);
         q.setParameter("start", startDateYyyyMMdd);
         q.setParameter("end", endDateYyyyMMdd);
         q.setParameter("modality", modality);
@@ -1362,56 +1336,73 @@ class QueryServiceImpl implements QueryService {
     public Map<String, Object> findStudies(int page, int limit, Map<String, Object> filters) {
         Map<String, Object> f = normalizeFilters(filters);
 
-        String jpql =
-                "SELECT s.studyInstanceUID, s.studyID, s.studyDate, s.studyTime, s.studyDescription, " +
-                        "       pn.alphabeticName, pi.id, " +
-                        "       COALESCE(SUM(se.size), 0), " +
-                        "       se.sendingAET, se.modality " +
-                        "FROM Series se " +
-                        "JOIN se.study s " +
-                        "LEFT JOIN s.patient p " +
-                        "LEFT JOIN p.patientName pn " +
-                        "LEFT JOIN p.patientIDs pi " +
-                        "WHERE 1=1 ";
+        Object patientNameVal = f.get("patient_name");
+        Object refPhysNameVal = f.get("referring_physician_name");
 
-        jpql += buildFilterString(f);
+        // Convert to uppercase for case-insensitive search since we removed LOWER() from query
+        if (patientNameVal != null && patientNameVal instanceof String) {
+            String name = ((String) patientNameVal).trim().toUpperCase();
+            patientNameVal = "%" + name + "%";
+        }
+        if (refPhysNameVal != null && refPhysNameVal instanceof String) {
+            String name = ((String) refPhysNameVal).trim().toUpperCase();
+            refPhysNameVal = "%" + name + "%";
+        }
 
-        jpql += " GROUP BY s.studyInstanceUID, s.studyID, s.studyDate, s.studyTime, s.studyDescription, " +
-                "pn.alphabeticName, pi.id, se.sendingAET, se.modality " +
-                "ORDER BY s.studyDate DESC, s.studyTime DESC";
+        TypedQuery<Object[]> mainQuery = em.createNamedQuery(Series.FIND_STUDIES_NAMED, Object[].class);
 
-        TypedQuery<Object[]> query = em.createQuery(jpql, Object[].class);
-        setQueryParameters(query, f);
-        query.setFirstResult(page * limit);
-        query.setMaxResults(limit);
-        List<Object[]> rows = query.getResultList();
+        mainQuery.setParameter("modality", f.get("modality"));
+        mainQuery.setParameter("sending_aet", f.get("sending_aet"));
+        mainQuery.setParameter("study_instance_uid", f.get("study_instance_uid"));
+        mainQuery.setParameter("patient_id", f.get("patient_id"));
+        mainQuery.setParameter("patient_name", patientNameVal);
+        mainQuery.setParameter("accession_number", f.get("accession_number"));
+        mainQuery.setParameter("referring_physician_name", refPhysNameVal);
+        mainQuery.setParameter("study_date", f.get("study_date"));
+        mainQuery.setParameter("start_date", f.get("start_date"));
+        mainQuery.setParameter("end_date", f.get("end_date"));
+        mainQuery.setParameter("start_time", f.get("start_time"));
+        mainQuery.setParameter("end_time", f.get("end_time"));
 
-        String countJpql = "SELECT COUNT(DISTINCT s.studyInstanceUID) FROM Series se " +
-                "JOIN se.study s " +
-                "LEFT JOIN s.patient p " +
-                "LEFT JOIN p.patientName pn " +
-                "LEFT JOIN p.patientIDs pi " +
-                "WHERE 1=1 " + buildFilterString(f);
-        TypedQuery<Long> countQuery = em.createQuery(countJpql, Long.class);
-        setQueryParameters(countQuery, f);
-        long totalCount = countQuery.getSingleResult();
+        mainQuery.setFirstResult(page * limit);
+        mainQuery.setMaxResults(limit);
+        List<Object[]> rows = mainQuery.getResultList();
 
-        String sizeJpql = "SELECT COALESCE(SUM(se.size),0)/1000000.0 FROM Series se " +
-                "JOIN se.study s " +
-                "LEFT JOIN s.patient p " +
-                "LEFT JOIN p.patientName pn " +
-                "LEFT JOIN p.patientIDs pi " +
-                "WHERE 1=1 " + buildFilterString(f);
-        TypedQuery<Double> sizeQuery = em.createQuery(sizeJpql, Double.class);
-        setQueryParameters(sizeQuery, f);
+        TypedQuery<Long> countQuery = em.createNamedQuery(Series.COUNT_STUDIES_NAMED, Long.class);
+        countQuery.setParameter("modality", f.get("modality"));
+        countQuery.setParameter("sending_aet", f.get("sending_aet"));
+        countQuery.setParameter("study_instance_uid", f.get("study_instance_uid"));
+        countQuery.setParameter("patient_id", f.get("patient_id"));
+        countQuery.setParameter("patient_name", patientNameVal);
+        countQuery.setParameter("accession_number", f.get("accession_number"));
+        countQuery.setParameter("referring_physician_name", refPhysNameVal);
+        countQuery.setParameter("study_date", f.get("study_date"));
+        countQuery.setParameter("start_date", f.get("start_date"));
+        countQuery.setParameter("end_date", f.get("end_date"));
+        countQuery.setParameter("start_time", f.get("start_time"));
+        countQuery.setParameter("end_time", f.get("end_time"));
+        Long totalCount = countQuery.getSingleResult();
+
+        TypedQuery<Double> sizeQuery = em.createNamedQuery(Series.SIZE_STUDIES_NAMED, Double.class);
+        sizeQuery.setParameter("modality", f.get("modality"));
+        sizeQuery.setParameter("sending_aet", f.get("sending_aet"));
+        sizeQuery.setParameter("study_instance_uid", f.get("study_instance_uid"));
+        sizeQuery.setParameter("patient_id", f.get("patient_id"));
+        sizeQuery.setParameter("patient_name", patientNameVal);
+        sizeQuery.setParameter("accession_number", f.get("accession_number"));
+        sizeQuery.setParameter("referring_physician_name", refPhysNameVal);
+        sizeQuery.setParameter("study_date", f.get("study_date"));
+        sizeQuery.setParameter("start_date", f.get("start_date"));
+        sizeQuery.setParameter("end_date", f.get("end_date"));
+        sizeQuery.setParameter("start_time", f.get("start_time"));
+        sizeQuery.setParameter("end_time", f.get("end_time"));
         Double totalSizeMB = sizeQuery.getSingleResult();
         if (totalSizeMB == null) totalSizeMB = 0.0;
 
         Map<String, Object> result = new HashMap<>();
         result.put("rows", rows);
-        result.put("totalCount", totalCount);
+        result.put("totalCount", totalCount != null ? totalCount : 0L);
         result.put("totalSizeMB", totalSizeMB);
-
         return result;
     }
 

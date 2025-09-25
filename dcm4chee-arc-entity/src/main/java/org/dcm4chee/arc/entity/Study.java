@@ -63,16 +63,16 @@ import java.util.*;
  */
 @NamedQueries({
         @NamedQuery(
-                name=Study.FIND_BY_PATIENT,
-                query="select st from Study st " +
+                name = Study.FIND_BY_PATIENT,
+                query = "select st from Study st " +
                         "where st.patient = ?1"),
         @NamedQuery(
-                name=Study.FIND_BY_STUDY_IUID,
-                query="select st from Study st " +
+                name = Study.FIND_BY_STUDY_IUID,
+                query = "select st from Study st " +
                         "where st.studyInstanceUID = ?1"),
         @NamedQuery(
-                name=Study.FIND_BY_STUDY_IUID_EAGER,
-                query="select st from Study st " +
+                name = Study.FIND_BY_STUDY_IUID_EAGER,
+                query = "select st from Study st " +
                         "join fetch st.patient p " +
                         "left join fetch p.patientName " +
                         "left join fetch st.referringPhysicianName " +
@@ -80,52 +80,52 @@ import java.util.*;
                         "join fetch p.attributesBlob " +
                         "where st.studyInstanceUID = ?1"),
         @NamedQuery(
-                name=Study.UPDATE_ACCESS_TIME,
-                query="update Study st set st.accessTime = CURRENT_TIMESTAMP where st.pk = ?1"),
+                name = Study.UPDATE_ACCESS_TIME,
+                query = "update Study st set st.accessTime = CURRENT_TIMESTAMP where st.pk = ?1"),
         @NamedQuery(
-                name=Study.SET_STUDY_SIZE,
-                query="update Study st set st.size = ?2 where st.pk = ?1"),
+                name = Study.SET_STUDY_SIZE,
+                query = "update Study st set st.size = ?2 where st.pk = ?1"),
         @NamedQuery(
-                name=Study.SET_STUDY_DELETING,
-                query="update Study st set st.deleting = ?2 where st = ?1 and st.deleting != ?2"),
+                name = Study.SET_STUDY_DELETING,
+                query = "update Study st set st.deleting = ?2 where st = ?1 and st.deleting != ?2"),
         @NamedQuery(
-                name=Study.SET_EXTERNAL_RETRIEVE_AET_BY_STUDY_IUID,
-                query="update Study st set st.externalRetrieveAET = ?2 " +
+                name = Study.SET_EXTERNAL_RETRIEVE_AET_BY_STUDY_IUID,
+                query = "update Study st set st.externalRetrieveAET = ?2 " +
                         "where st.studyInstanceUID = ?1 and st.externalRetrieveAET != ?2 "),
         @NamedQuery(
-                name=Study.RESET_STUDY_SIZE_AND_EXTERNAL_RETRIEVE_AET,
-                query="update Study st set st.size = -1L, st.externalRetrieveAET = ?2 " +
+                name = Study.RESET_STUDY_SIZE_AND_EXTERNAL_RETRIEVE_AET,
+                query = "update Study st set st.size = -1L, st.externalRetrieveAET = ?2 " +
                         "where st.pk = ?1"),
         @NamedQuery(
-                name=Study.SET_COMPLETENESS,
-                query="update Study st set st.completeness = ?2 " +
+                name = Study.SET_COMPLETENESS,
+                query = "update Study st set st.completeness = ?2 " +
                         "where st.studyInstanceUID = ?1 and st.completeness != ?2 "),
         @NamedQuery(
-                name=Study.INCREMENT_FAILED_RETRIEVES,
-                query="update Study st set st.failedRetrieves = st.failedRetrieves + 1, st.completeness = ?2 " +
+                name = Study.INCREMENT_FAILED_RETRIEVES,
+                query = "update Study st set st.failedRetrieves = st.failedRetrieves + 1, st.completeness = ?2 " +
                         "where st.studyInstanceUID = ?1"),
         @NamedQuery(
-                name=Study.COUNT_STUDIES_OF_PATIENT,
-                query="select count(st) from Study st " +
+                name = Study.COUNT_STUDIES_OF_PATIENT,
+                query = "select count(st) from Study st " +
                         "where st.patient = ?1"),
         @NamedQuery(
-                name=Study.GET_EXPIRED_STUDIES,
-                query="select st from Study st " +
+                name = Study.GET_EXPIRED_STUDIES,
+                query = "select st from Study st " +
                         "where st.expirationDate <= ?1 and st.expirationState in ?2"),
         @NamedQuery(
-                name=Study.CLAIM_EXPIRED_STUDY,
-                query="update Study st set st.expirationState = ?3 " +
+                name = Study.CLAIM_EXPIRED_STUDY,
+                query = "update Study st set st.expirationState = ?3 " +
                         "where st.pk = ?1 and st.expirationState = ?2 and st.expirationState != ?3"),
         @NamedQuery(
-                name=Study.STUDY_IUIDS_BY_ACCESSION_NUMBER,
+                name = Study.STUDY_IUIDS_BY_ACCESSION_NUMBER,
                 query = "select st.studyInstanceUID from Study st " +
                         "where st.accessionNumber = ?1"),
         @NamedQuery(
-                name=Study.STUDY_IUIDS_BY_PATIENT,
+                name = Study.STUDY_IUIDS_BY_PATIENT,
                 query = "select st.studyInstanceUID from Study st " +
                         "where st.patient = ?1"),
         @NamedQuery(
-                name=Study.PK_BY_STUDY_UID,
+                name = Study.PK_BY_STUDY_UID,
                 query = "select st.pk from Study st " +
                         "where st.studyInstanceUID = ?1"),
         @NamedQuery(
@@ -158,12 +158,36 @@ import java.util.*;
                         "join fetch p.attributesBlob " +
                         "where st.size = -1 and st.updatedTime < ?1"),
         @NamedQuery(
-                name=Study.CLAIM_UNKNOWN_SIZE_STUDY,
-                query="update Study st set st.size = -2 " +
+                name = Study.CLAIM_UNKNOWN_SIZE_STUDY,
+                query = "update Study st set st.size = -2 " +
                         "where st.size = -1 and st.pk = ?1"),
         @NamedQuery(
-                name=Study.SET_STUDY_SIZE_IF_CLAIMED,
-                query="update Study st set st.size = ?2 where st.size = -2 and st.pk = ?1")
+                name = Study.SET_STUDY_SIZE_IF_CLAIMED,
+                query = "update Study st set st.size = ?2 where st.size = -2 and st.pk = ?1"),
+
+        @NamedQuery(
+                name = Study.GET_STUDY_TREND,
+                query = "SELECT s.studyDate, COUNT(DISTINCT s.studyInstanceUID) " +
+                        "FROM Study s " +
+                        "LEFT JOIN Series se ON se.study = s " +
+                        "WHERE s.studyDate BETWEEN :startDate AND :endDate " +
+                        "  AND (:modality IS NULL OR se.modality = :modality) " +
+                        "  AND (:sendingAet IS NULL OR se.sendingAET = :sendingAet) " +
+                        "GROUP BY s.studyDate " +
+                        "ORDER BY s.studyDate"
+        ),
+
+        @NamedQuery(
+                name = Study.GET_STUDY_SIZE_TREND,
+                query = "SELECT s.studyDate, COALESCE(SUM(se.size), 0) / 1000000.0 " +
+                        "FROM Study s " +
+                        "LEFT JOIN Series se ON se.study = s " +
+                        "  AND (:modality IS NULL OR se.modality = :modality) " +
+                        "  AND (:sendingAET IS NULL OR se.sendingAET = :sendingAET) " +
+                        "WHERE s.studyDate BETWEEN :start AND :end " +
+                        "GROUP BY s.studyDate " +
+                        "ORDER BY s.studyDate"
+        )
 })
 @Entity
 @Table(name = "study",
@@ -215,6 +239,9 @@ public class Study {
     public static final String FIND_BY_UPDATE_TIME_AND_UNKNOWN_SIZE = "Study.findByUpdateTimeAndUnknownSize";
     public static final String CLAIM_UNKNOWN_SIZE_STUDY = "Study.claimUnknownSizeStudy";
     public static final String SET_STUDY_SIZE_IF_CLAIMED = "Study.setStudySizeIfClaimed";
+    public static final String GET_STUDY_TREND = "study.getStudyTrend";
+    public static final String GET_STUDY_SIZE_TREND = "study.getStudySizeTrend";
+
 
     public static class PKUID {
         public final Long pk;
@@ -234,7 +261,7 @@ public class Study {
     }
 
     @Id
-    @GeneratedValue(strategy=GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "pk")
     private long pk;
 
@@ -378,14 +405,15 @@ public class Study {
             inverseJoinColumns = @JoinColumn(name = "pcode_fk", referencedColumnName = "pk"))
     private Collection<CodeEntity> procedureCodes;
 
-    @OneToMany(mappedBy = "study", cascade=CascadeType.ALL)
+    @OneToMany(mappedBy = "study", cascade = CascadeType.ALL)
     private Collection<StudyQueryAttributes> queryAttributes;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "patient_fk")
     private Patient patient;
 
-    public Study() {}
+    public Study() {
+    }
 
     public Study(long pk, String studyInstanceUID) {
         this.pk = pk;
@@ -642,7 +670,7 @@ public class Study {
     }
 
     public void setAttributes(Attributes attrs, AttributeFilter filter, boolean withOriginalAttributesSequence,
-            FuzzyStr fuzzyStr) {
+                              FuzzyStr fuzzyStr) {
         studyInstanceUID = attrs.getString(Tag.StudyInstanceUID);
         studyID = attrs.getString(Tag.StudyID, "*");
         studyDescription = attrs.getString(Tag.StudyDescription, "*");
