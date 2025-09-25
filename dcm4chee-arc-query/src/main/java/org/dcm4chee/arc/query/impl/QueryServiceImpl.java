@@ -1454,4 +1454,177 @@ class QueryServiceImpl implements QueryService {
             }
         }
     }
+
+    // mwl trend -> pending
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Object[]> getMwlCountsBetween(String startDateYYYYMMDD, String endDateYYYYMMDD) {
+        if (startDateYYYYMMDD == null || endDateYYYYMMDD == null) return Collections.emptyList();
+
+        String jpql =
+                "SELECT mwl.scheduledStartDate, COUNT(mwl) " +
+                        "FROM org.dcm4chee.arc.entity.MWLItem mwl " +
+                        "WHERE mwl.scheduledStartDate BETWEEN :start AND :end " +
+                        "GROUP BY mwl.scheduledStartDate " +
+                        "ORDER BY mwl.scheduledStartDate";
+
+        TypedQuery<Object[]> q = em.createQuery(jpql, Object[].class)
+                .setParameter("start", startDateYYYYMMDD)
+                .setParameter("end", endDateYYYYMMDD);
+
+        List<Object[]> rows = q.getResultList();
+        return rows == null ? Collections.emptyList() : rows;
+    }
+
+    //mwl all filters
+    @Override
+    public long countMwlItemsByFilters(String accessionNumber, String admissionID, String spsDate,
+                                       String startDate, String endDate, String startTime, String endTime,
+                                       String studyIuid, String modality, String institution, String department,
+                                       Integer spsStatus, String worklistLabel, String reqProcId, String spsId) {
+
+        TypedQuery<Long> q = em.createNamedQuery(MWLItem.FIND_COUNT_MWL_ITEMS, Long.class);
+
+        SPSStatus statusEnum = mapIntToSpsStatus(spsStatus);
+        Map<String,Object> params = buildMwlParamMap(
+                accessionNumber, admissionID, spsDate, startDate, endDate, startTime, endTime,
+                studyIuid, modality, institution, department, statusEnum,
+                worklistLabel, reqProcId, spsId, /*patientId*/ null, /*patientName*/ null
+        );
+
+        // bind all params in one loop
+        for (Map.Entry<String,Object> e : params.entrySet()) {
+            q.setParameter(e.getKey(), e.getValue());
+        }
+
+        Long result = q.getSingleResult();
+        return result == null ? 0L : result;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Object[]> queryMwlItemsByFilters(String accessionNumber, String admissionID, String spsDate,
+                                                 String startDate, String endDate, String startTime, String endTime,
+                                                 String studyIuid, String modality, String institution, String department,
+                                                 Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
+                                                 int offset, int limit) {
+
+        TypedQuery<Object[]> q = em.createNamedQuery(MWLItem.FIND_MWL_ITEMS, Object[].class);
+
+        SPSStatus statusEnum = mapIntToSpsStatus(spsStatus);
+        Map<String,Object> params = buildMwlParamMap(
+                accessionNumber, admissionID, spsDate, startDate, endDate, startTime, endTime,
+                studyIuid, modality, institution, department, statusEnum,
+                worklistLabel, reqProcId, spsId, /*patientId*/ null, /*patientName*/ null
+        );
+
+        for (Map.Entry<String,Object> e : params.entrySet()) {
+            q.setParameter(e.getKey(), e.getValue());
+        }
+
+        if (offset >= 0) q.setFirstResult(offset);
+        if (limit > 0) q.setMaxResults(limit);
+
+        List<Object[]> rows = q.getResultList();
+        return rows == null ? Collections.emptyList() : rows;
+    }
+
+    private Map<String,Object> buildMwlParamMap(String accessionNumber, String admissionID, String spsDate,
+                                                String startDate, String endDate, String startTime, String endTime,
+                                                String studyIuid, String modality, String institution, String department,
+                                                SPSStatus statusEnum,
+                                                String worklistLabel, String reqProcId, String spsId,
+                                                String patientId, String patientName) {
+
+        Map<String,Object> params = new LinkedHashMap<>();
+
+        params.put("accessionNumber", emptyToNull(accessionNumber));
+        params.put("admissionID", emptyToNull(admissionID));
+        params.put("spsDate", emptyToNull(spsDate));
+        params.put("startDate", emptyToNull(startDate));
+        params.put("endDate", emptyToNull(endDate));
+        params.put("startTime", emptyToNull(startTime));
+        params.put("endTime", emptyToNull(endTime));
+        params.put("studyIuid", emptyToNull(studyIuid));
+        params.put("modality", emptyToNull(modality));
+        params.put("institution", emptyToNull(institution));
+        params.put("department", emptyToNull(department));
+        params.put("status", statusEnum);
+
+        params.put("worklistLabel", worklistLabel == null ? null : ("%" + worklistLabel.toLowerCase() + "%"));
+        params.put("reqProcId", emptyToNull(reqProcId));
+        params.put("spsId", emptyToNull(spsId));
+
+        params.put("patientId", emptyToNull(patientId));
+        params.put("patientName", patientName == null ? null : ("%" + patientName.toLowerCase() + "%"));
+
+        return params;
+    }
+
+    private String emptyToNull(String s) {
+        if (s == null) return null;
+        s = s.trim();
+        return s.isEmpty() ? null : s;
+    }
+
+    private SPSStatus mapIntToSpsStatus(Integer code) {
+        if (code == null) return null;
+        switch (code) {
+            case 0: return SPSStatus.SCHEDULED;
+            case 1: return SPSStatus.ARRIVED;
+            case 2: return SPSStatus.READY;
+            case 3: return SPSStatus.STARTED;
+            case 4: return SPSStatus.DEPARTED;
+            case 5: return SPSStatus.CANCELED;
+            case 6: return SPSStatus.DISCONTINUED;
+            case 7: return SPSStatus.COMPLETED;
+            default: return null;
+        }
+    }
+
+    //mwl modalities api
+    @Override
+    public List<String> listDistinctMwlModalities() {
+        return em.createNamedQuery(MWLItem.FIND_DISTINCT_MODALITIES, String.class)
+                .getResultList();
+    }
+
+    @Override
+    public List<String> listDistinctMwlInstitutions() {
+        return em.createNamedQuery(MWLItem.FIND_DISTINCT_INSTITUTIONS_NEW, String.class)
+                .getResultList();
+    }
+
+    @Override
+    public List<String> listDistinctMwlDepartments() {
+        return em.createNamedQuery(MWLItem.FIND_DISTINCT_DEPARTMENTS, String.class)
+                .getResultList();
+    }
+
+
+    @Override
+    public List<String> getDistinctMwlWorklistLabels() {
+        return em.createNamedQuery(MWLItem.FIND_DISTINCT_WORKLIST_LABELS, String.class)
+                .getResultList();
+    }
+
+
+    @Override
+    public List<String> listDistinctSendingAETs() {
+        return em.createQuery(
+                        "SELECT DISTINCT s.sendingAET FROM org.dcm4chee.arc.entity.Series s " +
+                                "ORDER BY s.sendingAET",
+                        String.class)
+                .getResultList();
+    }
+
+    @Override
+    public List<Object[]> findSeriesAndSopRowsByStudyInstanceUID(String studyInstanceUID) {
+        if (studyInstanceUID == null || studyInstanceUID.isEmpty()) return Collections.emptyList();
+
+        TypedQuery<Object[]> q = em.createNamedQuery(Series.FIND_SERIES_SOP_ROWS_BY_STUDYUID, Object[].class);
+        q.setParameter("studyUID", studyInstanceUID);
+        return q.getResultList();
+    }
+
 }

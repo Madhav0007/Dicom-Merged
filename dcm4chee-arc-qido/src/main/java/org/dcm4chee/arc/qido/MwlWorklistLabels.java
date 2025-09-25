@@ -21,7 +21,7 @@ public class MwlWorklistLabels {
     @Path("/worklist-labels")
     public Response listWorklistLabels() {
         try {
-            List<String> labels = queryService.listDistinctMwlWorklistLabels();
+            List<String> labels = queryService.getDistinctMwlWorklistLabels();
             return Response.ok(labels).build();
         } catch (Exception e) {
             e.printStackTrace();
