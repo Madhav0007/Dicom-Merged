@@ -178,7 +178,7 @@ public interface QueryService {
 
     List<String> listDistinctMwlDepartments();
 
-    List<String> listDistinctMwlWorklistLabels();
+    List<String> getDistinctMwlWorklistLabels();
 
     List<Object[]> getMwlCountsBetween(String startDateYYYYMMDD, String endDateYYYYMMDD);
 

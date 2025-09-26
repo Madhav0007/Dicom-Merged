@@ -364,53 +364,63 @@ import java.util.stream.Stream;
                                 "ORDER BY s.studyDate DESC, s.studyTime DESC"
         ),
 
-                @NamedQuery(
-                        name = Series.COUNT_STUDIES_NAMED,
-                        query =
-                                "SELECT COUNT(DISTINCT s.studyInstanceUID) " +
-                                        "FROM Series se " +
-                                        "JOIN se.study s " +
-                                        "LEFT JOIN s.patient p " +
-                                        "LEFT JOIN p.patientName pn " +
-                                        "LEFT JOIN p.patientIDs pi " +
-                                        "WHERE " +
-                                        "  (:modality IS NULL OR se.modality = :modality) AND " +
-                                        "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
-                                        "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
-                                        "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
-                                        "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
-                                        "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
-                                        "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
-                                        "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
-                                        "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
-                                        "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
-                                        "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
-                                        "  (:end_time IS NULL OR s.studyTime <= :end_time)"
-                ),
+        @NamedQuery(
+                name = Series.COUNT_STUDIES_NAMED,
+                query =
+                        "SELECT COUNT(DISTINCT s.studyInstanceUID) " +
+                                "FROM Series se " +
+                                "JOIN se.study s " +
+                                "LEFT JOIN s.patient p " +
+                                "LEFT JOIN p.patientName pn " +
+                                "LEFT JOIN p.patientIDs pi " +
+                                "WHERE " +
+                                "  (:modality IS NULL OR se.modality = :modality) AND " +
+                                "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
+                                "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
+                                "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
+                                "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
+                                "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
+                                "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
+                                "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
+                                "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
+                                "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
+                                "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
+                                "  (:end_time IS NULL OR s.studyTime <= :end_time)"
+        ),
 
-                @NamedQuery(
-                        name = Series.SIZE_STUDIES_NAMED,
-                        query =
-                                "SELECT COALESCE(SUM(se.size),0)/1000000.0 " +
-                                        "FROM Series se " +
-                                        "JOIN se.study s " +
-                                        "LEFT JOIN s.patient p " +
-                                        "LEFT JOIN p.patientName pn " +
-                                        "LEFT JOIN p.patientIDs pi " +
-                                        "WHERE " +
-                                        "  (:modality IS NULL OR se.modality = :modality) AND " +
-                                        "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
-                                        "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
-                                        "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
-                                        "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
-                                        "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
-                                        "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
-                                        "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
-                                        "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
-                                        "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
-                                        "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
-                                        "  (:end_time IS NULL OR s.studyTime <= :end_time)"
-                )
+        @NamedQuery(
+                name = Series.SIZE_STUDIES_NAMED,
+                query =
+                        "SELECT COALESCE(SUM(se.size),0)/1000000.0 " +
+                                "FROM Series se " +
+                                "JOIN se.study s " +
+                                "LEFT JOIN s.patient p " +
+                                "LEFT JOIN p.patientName pn " +
+                                "LEFT JOIN p.patientIDs pi " +
+                                "WHERE " +
+                                "  (:modality IS NULL OR se.modality = :modality) AND " +
+                                "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
+                                "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
+                                "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
+                                "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
+                                "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
+                                "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
+                                "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
+                                "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
+                                "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
+                                "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
+                                "  (:end_time IS NULL OR s.studyTime <= :end_time)"
+        ),
+        @NamedQuery(
+                name = Series.FIND_SERIES_SOP_ROWS_BY_STUDYUID,
+                query =
+                        "SELECT s.seriesInstanceUID, i.sopInstanceUID " +
+                                "FROM Instance i " +
+                                "JOIN i.series s " +
+                                "JOIN s.study st " +
+                                "WHERE st.studyInstanceUID = :studyUID " +
+                                "ORDER BY s.seriesInstanceUID, i.sopInstanceUID"
+        )
 })
 @Entity
 @Table(name = "series",
@@ -511,9 +521,11 @@ public class Series {
     public static final String UPDATE_ACCESS_CONTROL_ID = "Series.UpdateAccessControlID";
     public static final String GET_MODALITY = "Series.GetModalities";
     public static final String SENDING_AET = "Series.SendingAET";
-    public static final String FIND_STUDIES_NAMED   = "Series.findStudiesNamed";
-    public static final String COUNT_STUDIES_NAMED  = "Series.countStudiesNamed";
-    public static final String SIZE_STUDIES_NAMED   = "Series.sizeStudiesNamed";
+    public static final String FIND_STUDIES_NAMED = "Series.findStudiesNamed";
+    public static final String COUNT_STUDIES_NAMED = "Series.countStudiesNamed";
+    public static final String SIZE_STUDIES_NAMED = "Series.sizeStudiesNamed";
+    public static final String FIND_SERIES_SOP_ROWS_BY_STUDYUID = "Series.findSeriesAndSopRowsByStudyInstanceUID";
+
     public enum InstancePurgeState {NO, PURGED, FAILED_TO_PURGE}
 
     public static class MetadataUpdate {
