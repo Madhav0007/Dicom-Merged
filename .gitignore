@@ -8,7 +8,3 @@ node/
 node_modules/
 bower_components/
 .vscode/
-db/
-ldap/
-slapd.d/
-storage/

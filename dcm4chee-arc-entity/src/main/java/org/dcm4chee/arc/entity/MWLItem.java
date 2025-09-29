@@ -52,38 +52,61 @@ import org.dcm4chee.arc.conf.SPSStatus;
 
 import java.util.*;
 
+/**
+ * @author Gunter Zeilinger <gunterze@gmail.com>
+ * @author Vrinda Nayak <vrinda.nayak@j4care.com>
+ * @since Jun 2016
+ */
 @NamedQueries({
-        @NamedQuery(
-                name = MWLItem.FIND_BY_STUDY_IUID_EAGER,
-                query = "select mwl from MWLItem mwl " +
-                        "join fetch mwl.attributesBlob " +
-                        "where mwl.studyInstanceUID = ?1"),
-        @NamedQuery(
-                name = MWLItem.FIND_BY_PATIENT,
-                query = "select mwl from MWLItem mwl " +
-                        "where mwl.patient = ?1"),
-        @NamedQuery(
-                name = MWLItem.FIND_BY_STUDY_UID_AND_SPS_ID,
-                query = "select mwl from MWLItem mwl " +
-                        "where mwl.studyInstanceUID = ?1 " +
-                        "and mwl.scheduledProcedureStepID = ?2"),
-        @NamedQuery(
-                name = MWLItem.ATTRS_BY_STUDY_UID_AND_SPS_ID,
-                query = "select mwl.attributesBlob.encodedAttributes, mwl.patient.attributesBlob.encodedAttributes from MWLItem mwl " +
-                        "where mwl.studyInstanceUID = ?1 " +
-                        "and mwl.scheduledProcedureStepID = ?2"),
-        @NamedQuery(
-                name = MWLItem.FIND_BY_STUDY_UID_AND_SPS_ID_EAGER,
-                query = "select mwl from MWLItem mwl " +
-                        "join fetch mwl.attributesBlob " +
-                        "where mwl.studyInstanceUID = ?1 " +
-                        "and mwl.scheduledProcedureStepID = ?2"),
-        @NamedQuery(
-                name = MWLItem.FIND_PK_BY_STATUS_AND_UPDATED_BEFORE,
-                query = "select mwl.pk from MWLItem mwl " +
-                        "where mwl.status = ?1 " +
-                        "and mwl.updatedTime < ?2"),
+@NamedQuery(
+        name = MWLItem.FIND_BY_STUDY_IUID_EAGER,
+        query = "select mwl from MWLItem mwl " +
+                "join fetch mwl.attributesBlob " +
+                "where mwl.studyInstanceUID = ?1"),
+@NamedQuery(
+        name = MWLItem.FIND_BY_PATIENT,
+        query = "select mwl from MWLItem mwl " +
+                "where mwl.patient = ?1"),
+@NamedQuery(
+        name = MWLItem.FIND_BY_STUDY_UID_AND_SPS_ID,
+        query = "select mwl from MWLItem mwl " +
+                "where mwl.studyInstanceUID = ?1 " +
+                "and mwl.scheduledProcedureStepID = ?2"),
+@NamedQuery(
+        name = MWLItem.ATTRS_BY_STUDY_UID_AND_SPS_ID,
+        query = "select mwl.attributesBlob.encodedAttributes, mwl.patient.attributesBlob.encodedAttributes from MWLItem mwl " +
+                "where mwl.studyInstanceUID = ?1 " +
+                "and mwl.scheduledProcedureStepID = ?2"),
+@NamedQuery(
+        name = MWLItem.FIND_BY_STUDY_UID_AND_SPS_ID_EAGER,
+        query = "select mwl from MWLItem mwl " +
+                "join fetch mwl.attributesBlob " +
+                "where mwl.studyInstanceUID = ?1 " +
+                "and mwl.scheduledProcedureStepID = ?2"),
+@NamedQuery(
+        name = MWLItem.FIND_PK_BY_STATUS_AND_UPDATED_BEFORE,
+        query = "select mwl.pk from MWLItem mwl " +
+                "where mwl.status = ?1 " +
+                "and mwl.updatedTime < ?2"),
 
+@NamedQuery(
+        name = MWLItem.FIND_BY_PK,
+        query = "select mwl from MWLItem mwl " +
+                "where mwl.pk = ?1"),
+@NamedQuery(
+        name = MWLItem.FIND_DISTINCT_INSTITUTIONS,
+        query = "select distinct mwl.institutionName from MWLItem mwl"),
+@NamedQuery(
+        name = MWLItem.IDS_BY_PATIENT_AND_STATUS,
+        query = "select new org.dcm4chee.arc.entity.MWLItem$IDs(mwl.scheduledProcedureStepID, mwl.studyInstanceUID) " +
+                "from MWLItem mwl " +
+                "where mwl.patient = ?1 " +
+                "and mwl.status = ?2"),
+@NamedQuery(
+        name = MWLItem.FIND_BY_ACCESSION_NO_EAGER,
+        query = "select mwl from MWLItem mwl " +
+                "join fetch mwl.attributesBlob " +
+                "where mwl.accessionNumber = ?1")
         @NamedQuery(
                 name = MWLItem.FIND_BY_PK,
                 query = "select mwl from MWLItem mwl " +
@@ -169,7 +192,7 @@ import java.util.*;
 })
 @Entity
 @Table(name = "mwl_item",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"study_iuid", "sps_id"}),
+        uniqueConstraints = @UniqueConstraint(columnNames = { "study_iuid", "sps_id" }),
         indexes = {
                 @Index(columnList = "updated_time"),
                 @Index(columnList = "worklist_label"),

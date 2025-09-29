@@ -55,6 +55,10 @@ import org.dcm4chee.arc.query.scu.CFindSCU;
 import org.dcm4chee.arc.query.util.QueryParam;
 
 import java.io.IOException;
+import java.util.Collection;
+import java.util.Date;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.*;
 import java.util.zip.ZipInputStream;
 
@@ -109,7 +113,7 @@ public interface QueryService {
             String studyUID, ApplicationEntity ae, Collection<Attributes> seriesAttrs);
 
     Attributes createIAN(ApplicationEntity ae, String studyUID, String[] seriesUID, String sopUID,
-                         String[] retrieveAETs, String retrieveLocationUID, Availability availability);
+            String[] retrieveAETs, String retrieveLocationUID, Availability availability);
 
     Attributes createXDSiManifest(ApplicationEntity ae, String studyUID,
                                   String[] retrieveAETs, String retrieveLocationUID,
