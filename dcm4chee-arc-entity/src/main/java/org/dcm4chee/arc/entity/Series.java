@@ -321,7 +321,7 @@ import java.util.stream.Stream;
                 "JOIN st.patient p " +
                 "where st.studyInstanceUID = ?1 " +
                 "and se.seriesInstanceUID = ?2 " +
-                "and se.instancePurgeState = ?3")
+                "and se.instancePurgeState = ?3"),
         @NamedQuery(
                 name = Series.FIND_BY_SERIES_IUID,
                 query = "select se from Series se " +

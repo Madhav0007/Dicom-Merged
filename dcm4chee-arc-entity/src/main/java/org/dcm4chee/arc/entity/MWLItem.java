@@ -106,7 +106,7 @@ import java.util.*;
         name = MWLItem.FIND_BY_ACCESSION_NO_EAGER,
         query = "select mwl from MWLItem mwl " +
                 "join fetch mwl.attributesBlob " +
-                "where mwl.accessionNumber = ?1")
+                "where mwl.accessionNumber = ?1"),
         @NamedQuery(
                 name = MWLItem.FIND_BY_PK,
                 query = "select mwl from MWLItem mwl " +

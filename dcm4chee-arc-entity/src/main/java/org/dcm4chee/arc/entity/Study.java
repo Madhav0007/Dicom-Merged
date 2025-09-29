@@ -188,8 +188,7 @@ import java.util.*;
                         "GROUP BY s.studyDate " +
                         "ORDER BY s.studyDate"
         )
-                name=Study.SET_STUDY_SIZE_IF_CLAIMED,
-                query="update Study st set st.size = ?2 where st.size = -2 and st.pk = ?1")
+
 })
 @Entity
 @Table(name = "study",
