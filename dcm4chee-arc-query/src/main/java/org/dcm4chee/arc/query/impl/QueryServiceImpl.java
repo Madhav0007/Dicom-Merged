@@ -1072,7 +1072,6 @@ class QueryServiceImpl implements QueryService {
         Object patientNameVal = f.get("patient_name");
         Object refPhysNameVal = f.get("referring_physician_name");
 
-        // Convert to uppercase for case-insensitive search since we removed LOWER() from query
         if (patientNameVal != null && patientNameVal instanceof String) {
             String name = ((String) patientNameVal).trim().toUpperCase();
             patientNameVal = "%" + name + "%";
@@ -1082,61 +1081,83 @@ class QueryServiceImpl implements QueryService {
             refPhysNameVal = "%" + name + "%";
         }
 
+        // Main query - now returns one row per study
         TypedQuery<Object[]> mainQuery = em.createNamedQuery(Series.FIND_STUDIES_NAMED, Object[].class);
-
-        mainQuery.setParameter("modality", f.get("modality"));
-        mainQuery.setParameter("sending_aet", f.get("sending_aet"));
-        mainQuery.setParameter("study_instance_uid", f.get("study_instance_uid"));
-        mainQuery.setParameter("patient_id", f.get("patient_id"));
-        mainQuery.setParameter("patient_name", patientNameVal);
-        mainQuery.setParameter("accession_number", f.get("accession_number"));
-        mainQuery.setParameter("referring_physician_name", refPhysNameVal);
-        mainQuery.setParameter("study_date", f.get("study_date"));
-        mainQuery.setParameter("start_date", f.get("start_date"));
-        mainQuery.setParameter("end_date", f.get("end_date"));
-        mainQuery.setParameter("start_time", f.get("start_time"));
-        mainQuery.setParameter("end_time", f.get("end_time"));
-
+        setAllParameters(mainQuery, f, patientNameVal, refPhysNameVal);
         mainQuery.setFirstResult(page * limit);
         mainQuery.setMaxResults(limit);
         List<Object[]> rows = mainQuery.getResultList();
 
+        // Count query
         TypedQuery<Long> countQuery = em.createNamedQuery(Series.COUNT_STUDIES_NAMED, Long.class);
-        countQuery.setParameter("modality", f.get("modality"));
-        countQuery.setParameter("sending_aet", f.get("sending_aet"));
-        countQuery.setParameter("study_instance_uid", f.get("study_instance_uid"));
-        countQuery.setParameter("patient_id", f.get("patient_id"));
-        countQuery.setParameter("patient_name", patientNameVal);
-        countQuery.setParameter("accession_number", f.get("accession_number"));
-        countQuery.setParameter("referring_physician_name", refPhysNameVal);
-        countQuery.setParameter("study_date", f.get("study_date"));
-        countQuery.setParameter("start_date", f.get("start_date"));
-        countQuery.setParameter("end_date", f.get("end_date"));
-        countQuery.setParameter("start_time", f.get("start_time"));
-        countQuery.setParameter("end_time", f.get("end_time"));
+        setAllParameters(countQuery, f, patientNameVal, refPhysNameVal);
         Long totalCount = countQuery.getSingleResult();
 
+        // Size query
         TypedQuery<Double> sizeQuery = em.createNamedQuery(Series.SIZE_STUDIES_NAMED, Double.class);
-        sizeQuery.setParameter("modality", f.get("modality"));
-        sizeQuery.setParameter("sending_aet", f.get("sending_aet"));
-        sizeQuery.setParameter("study_instance_uid", f.get("study_instance_uid"));
-        sizeQuery.setParameter("patient_id", f.get("patient_id"));
-        sizeQuery.setParameter("patient_name", patientNameVal);
-        sizeQuery.setParameter("accession_number", f.get("accession_number"));
-        sizeQuery.setParameter("referring_physician_name", refPhysNameVal);
-        sizeQuery.setParameter("study_date", f.get("study_date"));
-        sizeQuery.setParameter("start_date", f.get("start_date"));
-        sizeQuery.setParameter("end_date", f.get("end_date"));
-        sizeQuery.setParameter("start_time", f.get("start_time"));
-        sizeQuery.setParameter("end_time", f.get("end_time"));
+        setAllParameters(sizeQuery, f, patientNameVal, refPhysNameVal);
         Double totalSizeMB = sizeQuery.getSingleResult();
         if (totalSizeMB == null) totalSizeMB = 0.0;
 
+        // Get modalities and sending_aets for the studies on this page
+        List<String> studyUIDs = rows.stream()
+                .map(row -> (String) row[0])
+                .collect(Collectors.toList());
+
+        Map<String, Set<String>> modalitiesMap = new HashMap<>();
+        Map<String, Set<String>> sendingAetsMap = new HashMap<>();
+
+        if (!studyUIDs.isEmpty()) {
+            TypedQuery<Object[]> metadataQuery = em.createNamedQuery(Series.FIND_STUDY_METADATA, Object[].class);
+            metadataQuery.setParameter("studyUIDs", studyUIDs);
+            metadataQuery.setParameter("modality", f.get("modality"));      // ADD THIS
+            metadataQuery.setParameter("sending_aet", f.get("sending_aet")); // ADD THIS
+            List<Object[]> metadata = metadataQuery.getResultList();
+
+            for (Object[] md : metadata) {
+                String studyUID = (String) md[0];
+                String sendingAet = (String) md[1];
+                String modality = (String) md[2];
+
+                modalitiesMap.computeIfAbsent(studyUID, k -> new HashSet<>()).add(modality);
+                if (sendingAet != null) {
+                    sendingAetsMap.computeIfAbsent(studyUID, k -> new HashSet<>()).add(sendingAet);
+                }
+            }
+        }
+
+        // Transform rows to include metadata
+        List<Object[]> enrichedRows = new ArrayList<>();
+        for (Object[] row : rows) {
+            String studyUID = (String) row[0];
+            Object[] enriched = new Object[10];
+            System.arraycopy(row, 0, enriched, 0, 8);
+            enriched[8] = sendingAetsMap.getOrDefault(studyUID, new HashSet<>());
+            enriched[9] = modalitiesMap.getOrDefault(studyUID, new HashSet<>());
+            enrichedRows.add(enriched);
+        }
+
         Map<String, Object> result = new HashMap<>();
-        result.put("rows", rows);
+        result.put("rows", enrichedRows);
         result.put("totalCount", totalCount != null ? totalCount : 0L);
         result.put("totalSizeMB", totalSizeMB);
         return result;
+    }
+
+    private void setAllParameters(TypedQuery<?> query, Map<String, Object> f,
+                                  Object patientNameVal, Object refPhysNameVal) {
+        query.setParameter("modality", f.get("modality"));
+        query.setParameter("sending_aet", f.get("sending_aet"));
+        query.setParameter("study_instance_uid", f.get("study_instance_uid"));
+        query.setParameter("patient_id", f.get("patient_id"));
+        query.setParameter("patient_name", patientNameVal);
+        query.setParameter("accession_number", f.get("accession_number"));
+        query.setParameter("referring_physician_name", refPhysNameVal);
+        query.setParameter("study_date", f.get("study_date"));
+        query.setParameter("start_date", f.get("start_date"));
+        query.setParameter("end_date", f.get("end_date"));
+        query.setParameter("start_time", f.get("start_time"));
+        query.setParameter("end_time", f.get("end_time"));
     }
 
     private Map<String, Object> normalizeFilters(Map<String, Object> filters) {
