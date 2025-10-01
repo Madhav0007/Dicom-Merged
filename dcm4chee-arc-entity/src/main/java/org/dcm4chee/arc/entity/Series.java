@@ -344,14 +344,15 @@ import java.util.stream.Stream;
                                 "JOIN se.study s " +
                                 "LEFT JOIN s.patient p " +
                                 "LEFT JOIN p.patientName pn " +
+                                "LEFT JOIN s.referringPhysicianName rpn " +
                                 "WHERE " +
                                 "  (:modality IS NULL OR se.modality = :modality) AND " +
                                 "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
                                 "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
                                 "  (:patient_id IS NULL OR EXISTS (SELECT 1 FROM PatientID pid WHERE pid.patient = p AND pid.id = :patient_id)) AND " +
-                                "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
+                                "  (:patient_name IS NULL OR CAST(pn.alphabeticName AS string) LIKE :patient_name) AND " +
                                 "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
-                                "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
+                                "  (:referring_physician_name IS NULL OR CAST(rpn.alphabeticName AS string) LIKE :referring_physician_name) AND " +
                                 "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
                                 "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
                                 "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
@@ -382,14 +383,15 @@ import java.util.stream.Stream;
                                 "JOIN se.study s " +
                                 "LEFT JOIN s.patient p " +
                                 "LEFT JOIN p.patientName pn " +
+                                "LEFT JOIN s.referringPhysicianName rpn " +
                                 "WHERE " +
                                 "  (:modality IS NULL OR se.modality = :modality) AND " +
                                 "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
                                 "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
                                 "  (:patient_id IS NULL OR EXISTS (SELECT 1 FROM PatientID pid WHERE pid.patient = p AND pid.id = :patient_id)) AND " +
-                                "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
+                                "  (:patient_name IS NULL OR CAST(pn.alphabeticName AS string) LIKE :patient_name) AND " +
                                 "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
-                                "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
+                                "  (:referring_physician_name IS NULL OR CAST(rpn.alphabeticName AS string) LIKE :referring_physician_name) AND " +
                                 "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
                                 "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
                                 "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
@@ -405,20 +407,22 @@ import java.util.stream.Stream;
                                 "JOIN se.study s " +
                                 "LEFT JOIN s.patient p " +
                                 "LEFT JOIN p.patientName pn " +
+                                "LEFT JOIN s.referringPhysicianName rpn " +
                                 "WHERE " +
                                 "  (:modality IS NULL OR se.modality = :modality) AND " +
                                 "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
                                 "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
                                 "  (:patient_id IS NULL OR EXISTS (SELECT 1 FROM PatientID pid WHERE pid.patient = p AND pid.id = :patient_id)) AND " +
-                                "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
+                                "  (:patient_name IS NULL OR CAST(pn.alphabeticName AS string) LIKE :patient_name) AND " +
                                 "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
-                                "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
+                                "  (:referring_physician_name IS NULL OR CAST(rpn.alphabeticName AS string) LIKE :referring_physician_name) AND " +
                                 "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
                                 "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
                                 "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
                                 "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
                                 "  (:end_time IS NULL OR s.studyTime <= :end_time)"
         ),
+
         @NamedQuery(
                 name = Series.FIND_SERIES_SOP_ROWS_BY_STUDYUID,
                 query =
