@@ -1080,7 +1080,6 @@ class QueryServiceImpl implements QueryService {
             Long patientCount = debugPatientCount.getSingleResult();
             System.out.println("=== TOTAL PATIENTS COUNT: " + patientCount + " ===");
 
-            // Test a simple query without filters
             TypedQuery<Object[]> simpleQuery = em.createQuery(
                     "SELECT s.studyInstanceUID, s.studyID FROM Study s",
                     Object[].class);
@@ -1091,7 +1090,6 @@ class QueryServiceImpl implements QueryService {
                 System.out.println("  Study: " + row[0] + " | ID: " + row[1]);
             }
 
-            // Test with JOIN
             TypedQuery<Object[]> joinQuery = em.createQuery(
                     "SELECT s.studyInstanceUID, se.modality FROM Series se JOIN se.study s",
                     Object[].class);
@@ -1112,7 +1110,6 @@ class QueryServiceImpl implements QueryService {
         Object patientNameVal = f.get("patient_name");
         Object refPhysNameVal = f.get("referring_physician_name");
 
-        // Convert to uppercase and add wildcards for pattern matching
         if (patientNameVal != null && patientNameVal instanceof String) {
             String name = ((String) patientNameVal).trim().toUpperCase();
             patientNameVal = "%" + name + "%";
@@ -1122,25 +1119,21 @@ class QueryServiceImpl implements QueryService {
             refPhysNameVal = "%" + name + "%";
         }
 
-        // Main query
         TypedQuery<Object[]> mainQuery = em.createNamedQuery(Series.FIND_STUDIES_NAMED, Object[].class);
         setAllParameters(mainQuery, f, patientNameVal, refPhysNameVal);
         mainQuery.setFirstResult(page * limit);
         mainQuery.setMaxResults(limit);
         List<Object[]> rows = mainQuery.getResultList();
 
-        // Count query
         TypedQuery<Long> countQuery = em.createNamedQuery(Series.COUNT_STUDIES_NAMED, Long.class);
         setAllParameters(countQuery, f, patientNameVal, refPhysNameVal);
         Long totalCount = countQuery.getSingleResult();
 
-        // Size query
         TypedQuery<Double> sizeQuery = em.createNamedQuery(Series.SIZE_STUDIES_NAMED, Double.class);
         setAllParameters(sizeQuery, f, patientNameVal, refPhysNameVal);
         Double totalSizeMB = sizeQuery.getSingleResult();
         if (totalSizeMB == null) totalSizeMB = 0.0;
 
-        // Get modalities and sending_aets for the studies on this page
         List<String> studyUIDs = rows.stream()
                 .map(row -> (String) row[0])
                 .collect(Collectors.toList());
@@ -1167,7 +1160,6 @@ class QueryServiceImpl implements QueryService {
             }
         }
 
-        // Transform rows to include metadata
         List<Object[]> enrichedRows = new ArrayList<>();
         for (Object[] row : rows) {
             String studyUID = (String) row[0];
@@ -1250,7 +1242,6 @@ class QueryServiceImpl implements QueryService {
         }
     }
 
-    // mwl trend -> pending
     @Override
     @SuppressWarnings("unchecked")
     public List<Object[]> getMwlCountsBetween(String startDateYYYYMMDD, String endDateYYYYMMDD) {
