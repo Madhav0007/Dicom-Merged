@@ -1214,18 +1214,20 @@ class QueryServiceImpl implements QueryService {
     public long countMwlItemsByFilters(String accessionNumber, String admissionID, String spsDate,
                                        String startDate, String endDate, String startTime, String endTime,
                                        String studyIuid, String modality, String institution, String department,
-                                       Integer spsStatus, String worklistLabel, String reqProcId, String spsId) {
+                                       Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
+                                       String patientId, String patientName) {
 
         TypedQuery<Long> q = em.createNamedQuery(MWLItem.FIND_COUNT_MWL_ITEMS, Long.class);
 
         SPSStatus statusEnum = mapIntToSpsStatus(spsStatus);
+
         Map<String, Object> params = buildMwlParamMap(
                 accessionNumber, admissionID, spsDate, startDate, endDate, startTime, endTime,
                 studyIuid, modality, institution, department, statusEnum,
-                worklistLabel, reqProcId, spsId, /*patientId*/ null, /*patientName*/ null
+                worklistLabel, reqProcId, spsId, patientId, patientName
         );
 
-        // bind all params in one loop
+        // bind all params
         for (Map.Entry<String, Object> e : params.entrySet()) {
             q.setParameter(e.getKey(), e.getValue());
         }
@@ -1240,15 +1242,17 @@ class QueryServiceImpl implements QueryService {
                                                  String startDate, String endDate, String startTime, String endTime,
                                                  String studyIuid, String modality, String institution, String department,
                                                  Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
+                                                 String patientId, String patientName,
                                                  int offset, int limit) {
 
         TypedQuery<Object[]> q = em.createNamedQuery(MWLItem.FIND_MWL_ITEMS, Object[].class);
 
         SPSStatus statusEnum = mapIntToSpsStatus(spsStatus);
+
         Map<String, Object> params = buildMwlParamMap(
                 accessionNumber, admissionID, spsDate, startDate, endDate, startTime, endTime,
                 studyIuid, modality, institution, department, statusEnum,
-                worklistLabel, reqProcId, spsId, /*patientId*/ null, /*patientName*/ null
+                worklistLabel, reqProcId, spsId, patientId, patientName
         );
 
         for (Map.Entry<String, Object> e : params.entrySet()) {
@@ -1303,24 +1307,15 @@ class QueryServiceImpl implements QueryService {
     private SPSStatus mapIntToSpsStatus(Integer code) {
         if (code == null) return null;
         switch (code) {
-            case 0:
-                return SPSStatus.SCHEDULED;
-            case 1:
-                return SPSStatus.ARRIVED;
-            case 2:
-                return SPSStatus.READY;
-            case 3:
-                return SPSStatus.STARTED;
-            case 4:
-                return SPSStatus.DEPARTED;
-            case 5:
-                return SPSStatus.CANCELED;
-            case 6:
-                return SPSStatus.DISCONTINUED;
-            case 7:
-                return SPSStatus.COMPLETED;
-            default:
-                return null;
+            case 0: return SPSStatus.SCHEDULED;
+            case 1: return SPSStatus.ARRIVED;
+            case 2: return SPSStatus.READY;
+            case 3: return SPSStatus.STARTED;
+            case 4: return SPSStatus.DEPARTED;
+            case 5: return SPSStatus.CANCELED;
+            case 6: return SPSStatus.DISCONTINUED;
+            case 7: return SPSStatus.COMPLETED;
+            default: return null;
         }
     }
 
