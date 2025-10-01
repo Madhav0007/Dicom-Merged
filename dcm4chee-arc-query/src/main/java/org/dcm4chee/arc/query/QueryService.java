@@ -161,16 +161,22 @@ public interface QueryService {
 
     List<String> listDistinctSendingAETs();
 
-    long countMwlItemsByFilters(String accessionNo, String admissionID, String spsDate,
-                                String startDate, String endDate, String startTime, String endTime,
-                                String studyIuid, String modality, String institution, String department,
-                                Integer spsStatus, String worklistLabel, String reqProcId, String spsId);
+    long countMwlItemsByFilters(
+            String accessionNumber, String admissionID, String spsDate,
+            String startDate, String endDate, String startTime, String endTime,
+            String studyIuid, String modality, String institution, String department,
+            Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
+            String patientId, String patientName
+    );
 
-    List<Object[]> queryMwlItemsByFilters(String accessionNo, String admissionID, String spsDate,
-                                          String startDate, String endDate, String startTime, String endTime,
-                                          String studyIuid, String modality, String institution, String department,
-                                          Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
-                                          int offset, int limit);
+    List<Object[]> queryMwlItemsByFilters(
+            String accessionNumber, String admissionID, String spsDate,
+            String startDate, String endDate, String startTime, String endTime,
+            String studyIuid, String modality, String institution, String department,
+            Integer spsStatus, String worklistLabel, String reqProcId, String spsId,
+            String patientId, String patientName,
+            int offset, int limit
+    );
 
     List<String> listDistinctMwlModalities();
 

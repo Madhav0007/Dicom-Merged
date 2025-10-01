@@ -34,7 +34,9 @@ public class MwlItemsAllFilters {
             @QueryParam("sps_status") Integer spsStatus,
             @QueryParam("worklist_label") String worklistLabel,
             @QueryParam("req_proc_id") String reqProcId,
-            @QueryParam("sps_id") String spsId
+            @QueryParam("sps_id") String spsId,
+            @QueryParam("patient_id") String patientId,
+            @QueryParam("patient_name") String patientName
     ) {
         try {
             int safePage = Math.max(1, page);
@@ -44,7 +46,8 @@ public class MwlItemsAllFilters {
                     emptyToNull(accessionNumber), emptyToNull(admissionID), emptyToNull(spsDate),
                     emptyToNull(startDate), emptyToNull(endDate), emptyToNull(startTime), emptyToNull(endTime),
                     emptyToNull(studyIuid), emptyToNull(modality), emptyToNull(institution), emptyToNull(department),
-                    spsStatus, emptyToNull(worklistLabel), emptyToNull(reqProcId), emptyToNull(spsId)
+                    spsStatus, emptyToNull(worklistLabel), emptyToNull(reqProcId), emptyToNull(spsId),
+                    emptyToNull(patientId), emptyToNull(patientName)
             );
 
             List<Object[]> rows = queryService.queryMwlItemsByFilters(
@@ -52,6 +55,7 @@ public class MwlItemsAllFilters {
                     emptyToNull(startDate), emptyToNull(endDate), emptyToNull(startTime), emptyToNull(endTime),
                     emptyToNull(studyIuid), emptyToNull(modality), emptyToNull(institution), emptyToNull(department),
                     spsStatus, emptyToNull(worklistLabel), emptyToNull(reqProcId), emptyToNull(spsId),
+                    emptyToNull(patientId), emptyToNull(patientName),
                     offset, limit
             );
 
@@ -66,7 +70,7 @@ public class MwlItemsAllFilters {
                 m.put("modality", r[5]);
                 m.put("institution", r[6]);
                 m.put("department", r[7]);
-                m.put("sps_status", r[8]);
+                m.put("sps_status", r[8] != null ? r[8].toString() : null);
                 m.put("worklist_label", r[9]);
                 m.put("req_proc_id", r[10]);
                 m.put("sps_id", r[11]);
