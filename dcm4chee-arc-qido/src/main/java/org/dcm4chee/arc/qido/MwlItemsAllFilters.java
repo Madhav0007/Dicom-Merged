@@ -20,7 +20,7 @@ public class MwlItemsAllFilters {
     public Response getMwlItems(
             @QueryParam("page") @DefaultValue("1") int page,
             @QueryParam("limit") @DefaultValue("25") int limit,
-            @QueryParam("accession_number") String accessionNumber,
+            @QueryParam("accession_no") String accessionNumber,
             @QueryParam("admission_id") String admissionID,
             @QueryParam("sps_date") String spsDate,
             @QueryParam("start_date") String startDate,
