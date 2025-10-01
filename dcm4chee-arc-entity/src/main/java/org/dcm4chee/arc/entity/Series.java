@@ -337,18 +337,18 @@ import java.util.stream.Stream;
                 name = Series.FIND_STUDIES_NAMED,
                 query =
                         "SELECT s.studyInstanceUID, s.studyID, s.studyDate, s.studyTime, s.studyDescription, " +
-                                "       pn.alphabeticName, pi.id, " +
+                                "       pn.alphabeticName, " +
+                                "       (SELECT MIN(pid.id) FROM PatientID pid WHERE pid.patient = p), " +
                                 "       COALESCE(SUM(se.size), 0) " +
                                 "FROM Series se " +
                                 "JOIN se.study s " +
                                 "LEFT JOIN s.patient p " +
                                 "LEFT JOIN p.patientName pn " +
-                                "LEFT JOIN p.patientIDs pi " +
                                 "WHERE " +
                                 "  (:modality IS NULL OR se.modality = :modality) AND " +
                                 "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
                                 "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
-                                "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
+                                "  (:patient_id IS NULL OR EXISTS (SELECT 1 FROM PatientID pid WHERE pid.patient = p AND pid.id = :patient_id)) AND " +
                                 "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
                                 "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
                                 "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
@@ -358,7 +358,7 @@ import java.util.stream.Stream;
                                 "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
                                 "  (:end_time IS NULL OR s.studyTime <= :end_time) " +
                                 "GROUP BY s.studyInstanceUID, s.studyID, s.studyDate, s.studyTime, s.studyDescription, " +
-                                "         pn.alphabeticName, pi.id " +
+                                "         pn.alphabeticName, p.pk " +
                                 "ORDER BY s.studyDate DESC, s.studyTime DESC"
         ),
 
@@ -374,29 +374,6 @@ import java.util.stream.Stream;
                                 "GROUP BY s.studyInstanceUID, se.sendingAET, se.modality"
         ),
 
-                @NamedQuery(
-                        name = Series.COUNT_STUDIES_NAMED,
-                        query =
-                                "SELECT COUNT(DISTINCT s.studyInstanceUID) " +
-                                        "FROM Series se " +
-                                        "JOIN se.study s " +
-                                        "LEFT JOIN s.patient p " +
-                                        "LEFT JOIN p.patientName pn " +
-                                        "LEFT JOIN p.patientIDs pi " +
-                                        "WHERE " +
-                                        "  (:modality IS NULL OR se.modality = :modality) AND " +
-                                        "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
-                                        "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
-                                        "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
-                                        "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
-                                        "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
-                                        "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
-                                        "  (:study_date IS NULL OR s.studyDate = :study_date) AND " +
-                                        "  (:start_date IS NULL OR s.studyDate >= :start_date) AND " +
-                                        "  (:end_date IS NULL OR s.studyDate <= :end_date) AND " +
-                                        "  (:start_time IS NULL OR s.studyTime >= :start_time) AND " +
-                                        "  (:end_time IS NULL OR s.studyTime <= :end_time)"
-                ),
         @NamedQuery(
                 name = Series.COUNT_STUDIES_NAMED,
                 query =
@@ -405,12 +382,11 @@ import java.util.stream.Stream;
                                 "JOIN se.study s " +
                                 "LEFT JOIN s.patient p " +
                                 "LEFT JOIN p.patientName pn " +
-                                "LEFT JOIN p.patientIDs pi " +
                                 "WHERE " +
                                 "  (:modality IS NULL OR se.modality = :modality) AND " +
                                 "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
                                 "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
-                                "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
+                                "  (:patient_id IS NULL OR EXISTS (SELECT 1 FROM PatientID pid WHERE pid.patient = p AND pid.id = :patient_id)) AND " +
                                 "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
                                 "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
                                 "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +
@@ -429,12 +405,11 @@ import java.util.stream.Stream;
                                 "JOIN se.study s " +
                                 "LEFT JOIN s.patient p " +
                                 "LEFT JOIN p.patientName pn " +
-                                "LEFT JOIN p.patientIDs pi " +
                                 "WHERE " +
                                 "  (:modality IS NULL OR se.modality = :modality) AND " +
                                 "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
                                 "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
-                                "  (:patient_id IS NULL OR pi.id = :patient_id) AND " +
+                                "  (:patient_id IS NULL OR EXISTS (SELECT 1 FROM PatientID pid WHERE pid.patient = p AND pid.id = :patient_id)) AND " +
                                 "  (:patient_name IS NULL OR pn.alphabeticName LIKE :patient_name) AND " +
                                 "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
                                 "  (:referring_physician_name IS NULL OR s.referringPhysicianName.alphabeticName LIKE :referring_physician_name) AND " +

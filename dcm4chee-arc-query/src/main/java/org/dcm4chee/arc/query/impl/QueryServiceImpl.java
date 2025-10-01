@@ -1067,11 +1067,53 @@ class QueryServiceImpl implements QueryService {
 
     @Override
     public Map<String, Object> findStudies(int page, int limit, Map<String, Object> filters) {
+
+        try {
+            TypedQuery<Long> debugSeriesCount = em.createQuery("SELECT COUNT(se) FROM Series se", Long.class);
+            Long seriesCount = debugSeriesCount.getSingleResult();
+            System.out.println("=== TOTAL SERIES COUNT: " + seriesCount + " ===");
+
+            TypedQuery<Long> debugStudyCount = em.createQuery("SELECT COUNT(s) FROM Study s", Long.class);
+            Long studyCount = debugStudyCount.getSingleResult();
+            System.out.println("=== TOTAL STUDIES COUNT: " + studyCount + " ===");
+
+            TypedQuery<Long> debugPatientCount = em.createQuery("SELECT COUNT(p) FROM Patient p", Long.class);
+            Long patientCount = debugPatientCount.getSingleResult();
+            System.out.println("=== TOTAL PATIENTS COUNT: " + patientCount + " ===");
+
+            // Test a simple query without filters
+            TypedQuery<Object[]> simpleQuery = em.createQuery(
+                    "SELECT s.studyInstanceUID, s.studyID FROM Study s",
+                    Object[].class);
+            simpleQuery.setMaxResults(5);
+            List<Object[]> simpleResults = simpleQuery.getResultList();
+            System.out.println("=== SAMPLE STUDIES: " + simpleResults.size() + " ===");
+            for (Object[] row : simpleResults) {
+                System.out.println("  Study: " + row[0] + " | ID: " + row[1]);
+            }
+
+            // Test with JOIN
+            TypedQuery<Object[]> joinQuery = em.createQuery(
+                    "SELECT s.studyInstanceUID, se.modality FROM Series se JOIN se.study s",
+                    Object[].class);
+            joinQuery.setMaxResults(5);
+            List<Object[]> joinResults = joinQuery.getResultList();
+            System.out.println("=== SAMPLE SERIES-STUDY JOINS: " + joinResults.size() + " ===");
+            for (Object[] row : joinResults) {
+                System.out.println("  Study: " + row[0] + " | Modality: " + row[1]);
+            }
+
+        } catch (Exception e) {
+            System.out.println("=== DEBUG ERROR: " + e.getMessage() + " ===");
+            e.printStackTrace();
+        }
+
         Map<String, Object> f = normalizeFilters(filters);
 
         Object patientNameVal = f.get("patient_name");
         Object refPhysNameVal = f.get("referring_physician_name");
 
+        // Convert to uppercase and add wildcards for pattern matching
         if (patientNameVal != null && patientNameVal instanceof String) {
             String name = ((String) patientNameVal).trim().toUpperCase();
             patientNameVal = "%" + name + "%";
@@ -1081,7 +1123,7 @@ class QueryServiceImpl implements QueryService {
             refPhysNameVal = "%" + name + "%";
         }
 
-        // Main query - now returns one row per study
+        // Main query
         TypedQuery<Object[]> mainQuery = em.createNamedQuery(Series.FIND_STUDIES_NAMED, Object[].class);
         setAllParameters(mainQuery, f, patientNameVal, refPhysNameVal);
         mainQuery.setFirstResult(page * limit);
@@ -1110,8 +1152,8 @@ class QueryServiceImpl implements QueryService {
         if (!studyUIDs.isEmpty()) {
             TypedQuery<Object[]> metadataQuery = em.createNamedQuery(Series.FIND_STUDY_METADATA, Object[].class);
             metadataQuery.setParameter("studyUIDs", studyUIDs);
-            metadataQuery.setParameter("modality", f.get("modality"));      // ADD THIS
-            metadataQuery.setParameter("sending_aet", f.get("sending_aet")); // ADD THIS
+            metadataQuery.setParameter("modality", f.get("modality"));
+            metadataQuery.setParameter("sending_aet", f.get("sending_aet"));
             List<Object[]> metadata = metadataQuery.getResultList();
 
             for (Object[] md : metadata) {
