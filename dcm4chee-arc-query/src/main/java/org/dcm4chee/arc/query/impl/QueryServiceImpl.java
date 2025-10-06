@@ -1181,7 +1181,7 @@ class QueryServiceImpl implements QueryService {
                                   Object patientNameVal, Object refPhysNameVal) {
         query.setParameter("modality", f.get("modality"));
         query.setParameter("sending_aet", f.get("sending_aet"));
-        query.setParameter("study_instance_uid", f.get("study_instance_uid"));
+        query.setParameter("study_iuid", f.get("study_iuid"));
         query.setParameter("patient_id", f.get("patient_id"));
         query.setParameter("patient_name", patientNameVal);
         query.setParameter("accession_number", f.get("accession_number"));
@@ -1211,7 +1211,7 @@ class QueryServiceImpl implements QueryService {
         StringBuilder sb = new StringBuilder();
         if (f.get("modality") != null) sb.append(" AND se.modality = :modality ");
         if (f.get("sending_aet") != null) sb.append(" AND se.sendingAET = :sending_aet ");
-        if (f.get("study_instance_uid") != null) sb.append(" AND s.studyInstanceUID = :study_instance_uid ");
+        if (f.get("study_iuid") != null) sb.append(" AND s.studyInstanceUID = :study_iuid ");
         if (f.get("patient_id") != null) sb.append(" AND pi.id = :patient_id ");
         if (f.get("patient_name") != null)
             sb.append(" AND LOWER(pn.alphabeticName) LIKE LOWER(:patient_name) ");

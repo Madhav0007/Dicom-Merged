@@ -348,7 +348,7 @@ import java.util.stream.Stream;
                                 "WHERE " +
                                 "  (:modality IS NULL OR se.modality = :modality) AND " +
                                 "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
-                                "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
+                                "  (:study_iuid IS NULL OR s.studyInstanceUID = :study_iuid) AND " +
                                 "  (:patient_id IS NULL OR EXISTS (SELECT 1 FROM PatientID pid WHERE pid.patient = p AND pid.id = :patient_id)) AND " +
                                 "  (:patient_name IS NULL OR CAST(pn.alphabeticName AS string) LIKE :patient_name) AND " +
                                 "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
@@ -387,7 +387,7 @@ import java.util.stream.Stream;
                                 "WHERE " +
                                 "  (:modality IS NULL OR se.modality = :modality) AND " +
                                 "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
-                                "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
+                                "  (:study_iuid IS NULL OR s.studyInstanceUID = :study_iuid) AND " +
                                 "  (:patient_id IS NULL OR EXISTS (SELECT 1 FROM PatientID pid WHERE pid.patient = p AND pid.id = :patient_id)) AND " +
                                 "  (:patient_name IS NULL OR CAST(pn.alphabeticName AS string) LIKE :patient_name) AND " +
                                 "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +
@@ -411,7 +411,7 @@ import java.util.stream.Stream;
                                 "WHERE " +
                                 "  (:modality IS NULL OR se.modality = :modality) AND " +
                                 "  (:sending_aet IS NULL OR se.sendingAET = :sending_aet) AND " +
-                                "  (:study_instance_uid IS NULL OR s.studyInstanceUID = :study_instance_uid) AND " +
+                                "  (:study_iuid IS NULL OR s.studyInstanceUID = :study_iuid) AND " +
                                 "  (:patient_id IS NULL OR EXISTS (SELECT 1 FROM PatientID pid WHERE pid.patient = p AND pid.id = :patient_id)) AND " +
                                 "  (:patient_name IS NULL OR CAST(pn.alphabeticName AS string) LIKE :patient_name) AND " +
                                 "  (:accession_number IS NULL OR s.accessionNumber = :accession_number) AND " +

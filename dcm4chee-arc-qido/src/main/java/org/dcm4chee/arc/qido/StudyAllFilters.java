@@ -26,7 +26,7 @@ public class StudyAllFilters {
             @QueryParam("end_date") String endDate,
             @QueryParam("start_time") String startTime,
             @QueryParam("end_time") String endTime,
-            @QueryParam("study_instance_uid") String studyIuid,
+            @QueryParam("study_iuid") String studyIuid,
             @QueryParam("patient_id") String patientId,
             @QueryParam("patient_name") String patientName,
             @QueryParam("modality") String modality,
@@ -44,7 +44,7 @@ public class StudyAllFilters {
             filters.put("end_date", normalizeBlank(endDate));
             filters.put("start_time", normalizeBlank(startTime));
             filters.put("end_time", normalizeBlank(endTime));
-            filters.put("study_instance_uid", normalizeBlank(studyIuid));
+            filters.put("study_iuid", normalizeBlank(studyIuid));
             filters.put("patient_id", normalizeBlank(patientId));
             filters.put("patient_name", normalizeBlank(patientName));
             filters.put("modality", normalizeBlank(modality));

@@ -27,7 +27,7 @@ public class MwlItemsAllFilters {
             @QueryParam("end_date") String endDate,
             @QueryParam("start_time") String startTime,
             @QueryParam("end_time") String endTime,
-            @QueryParam("study_instance_uid") String studyIuid,
+            @QueryParam("study_iuid") String studyIuid,
             @QueryParam("modality") String modality,
             @QueryParam("institution") String institution,
             @QueryParam("department") String department,
