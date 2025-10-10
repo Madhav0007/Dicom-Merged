@@ -432,7 +432,7 @@ import java.util.stream.Stream;
                                 "JOIN s.study st " +
                                 "WHERE st.studyInstanceUID = :studyUID " +
                                 "ORDER BY s.seriesInstanceUID, i.sopInstanceUID"
-        )
+        ),
 @NamedQuery(
     name=Series.FIND_BY_SERIES_IUID,
     query="select se from Series se " +
