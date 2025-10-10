@@ -45,6 +45,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.json.Json;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
+import jakarta.persistence.TypedQuery;
 import jakarta.persistence.*;
 import jakarta.persistence.criteria.*;
 import org.dcm4che3.data.*;
@@ -203,7 +207,7 @@ class QueryServiceImpl implements QueryService {
                             && coercion.isCoercionSufficient()) break;
                 } catch (Exception e) {
                     LOG.info("Failed to apply {}:\n", coercion, e);
-                    switch (coercion.getCoercionOnFailure()) {
+                    switch(coercion.getCoercionOnFailure()){
                         case RETHROW:
                             throw e;
                         case CONTINUE:
@@ -341,7 +345,7 @@ class QueryServiceImpl implements QueryService {
     public StudyQueryAttributes calculateStudyQueryAttributes(Long studyPk, QueryRetrieveView qrView) {
         ArchiveDeviceExtension arcDev = arcDev();
         int retries = arcDev.getStoreUpdateDBMaxRetries();
-        for (; ; ) {
+        for (;;) {
             try {
                 return queryAttributesEJB.findOrCalculateStudyQueryAttributes(studyPk, qrView);
             } catch (EJBException e) {
@@ -415,7 +419,7 @@ class QueryServiceImpl implements QueryService {
 
     public SeriesQueryAttributes calculateSeriesQueryAttributes(Long seriesPk, QueryRetrieveView qrView) {
         int retries = arcDev().getStoreUpdateDBMaxRetries();
-        for (; ; ) {
+        for (;;) {
             try {
                 return queryAttributesEJB.findOrCalculateSeriesQueryAttributes(seriesPk, qrView);
             } catch (EJBException e) {
@@ -446,7 +450,7 @@ class QueryServiceImpl implements QueryService {
 
     @Override
     public Attributes createIAN(ApplicationEntity ae, String studyUID, String[] seriesUID, String sopUID,
-                                String[] retrieveAETs, String retrieveLocationUID, Availability availability) {
+            String[] retrieveAETs, String retrieveLocationUID, Availability availability) {
         QueryRetrieveView qrView = ae.getAEExtensionNotNull(ArchiveAEExtension.class).getQueryRetrieveView();
         Attributes refStudy = new Attributes(2);
         Sequence refSeriesSeq = refStudy.newSequence(Tag.ReferencedSeriesSequence, 10);
@@ -505,7 +509,7 @@ class QueryServiceImpl implements QueryService {
     public Attributes queryExportTaskInfo(Task exportTask, ApplicationEntity ae) {
         QueryRetrieveView qrView = ae.getAEExtensionNotNull(ArchiveAEExtension.class).getQueryRetrieveView();
         int retries = arcDev().getStoreUpdateDBMaxRetries();
-        for (; ; ) {
+        for (;;) {
             try {
                 String seriesInstanceUID = exportTask.getSeriesInstanceUID();
                 if (seriesInstanceUID == null || seriesInstanceUID.equals("*")) {
@@ -543,7 +547,7 @@ class QueryServiceImpl implements QueryService {
         QueryRetrieveView qrView = ae.getAEExtensionNotNull(ArchiveAEExtension.class).getQueryRetrieveView();
         Attributes attrs = ejb.getStudyAttributesWithSOPInstanceRefs(
                 QueryServiceEJB.SOPInstanceRefsType.KOS_IOCM, studyUID, seriesUID, objectUID, qrView,
-                null, null, null);
+                null,null, null);
         if (attrs == null || !attrs.containsValue(Tag.CurrentRequestedProcedureEvidenceSequence))
             return null;
 
@@ -578,15 +582,15 @@ class QueryServiceImpl implements QueryService {
     @Override
     public List<Object[]> getSOPInstanceUIDs(String studyUID) {
         return em.createNamedQuery(Instance.IUIDS_OF_STUDY, Object[].class)
-                .setParameter(1, studyUID)
-                .getResultList();
+                    .setParameter(1, studyUID)
+                    .getResultList();
     }
 
     @Override
     public List<Object[]> getSOPInstanceUIDs(String studyUID, String seriesUID) {
         return em.createNamedQuery(Instance.IUIDS_OF_SERIES, Object[].class)
-                .setParameter(1, studyUID)
-                .setParameter(2, seriesUID).getResultList();
+                    .setParameter(1, studyUID)
+                    .setParameter(2, seriesUID).getResultList();
     }
 
     @Override
@@ -653,12 +657,12 @@ class QueryServiceImpl implements QueryService {
             Join<Series, Metadata> metadata = series.join(Series_.metadata);
             Join<Series, Study> study = series.join(Series_.study);
             em.createQuery(
-                            q.where(
-                                            purgedSeriesPredicate(cb, studyUID, seriesUIDs, series, study))
-                                    .multiselect(
-                                            series.get(Series_.seriesInstanceUID),
-                                            metadata.get(Metadata_.storageID),
-                                            metadata.get(Metadata_.storagePath)))
+                    q.where(
+                            purgedSeriesPredicate(cb, studyUID, seriesUIDs, series, study))
+                            .multiselect(
+                                    series.get(Series_.seriesInstanceUID),
+                                    metadata.get(Metadata_.storageID),
+                                    metadata.get(Metadata_.storagePath)))
                     .getResultList()
                     .stream()
                     .forEach(tuple -> addSOPInstanceRefsFromMetadata(refSeriesSeq,
@@ -672,7 +676,7 @@ class QueryServiceImpl implements QueryService {
     }
 
     private static Predicate[] purgedSeriesPredicate(CriteriaBuilder cb, String studyIUID, String[] seriesUID,
-                                                     Root<Series> series, Join<Series, Study> study) {
+            Root<Series> series, Join<Series, Study> study) {
         List<Predicate> predicates = new ArrayList<>(3);
         predicates.add(cb.equal(study.get(Study_.studyInstanceUID), studyIUID));
         if (!QueryBuilder.isUniversalMatching(seriesUID)) {
@@ -684,7 +688,7 @@ class QueryServiceImpl implements QueryService {
     }
 
     private static void addSOPInstanceRefsFromMetadata(Sequence refSeriesSeq, String studyUID, String seriesUID,
-                                                       String sopUID, String storageID, String storagePath, StorageCache storageCache) {
+            String sopUID, String storageID, String storagePath, StorageCache storageCache) {
         Sequence refSOPSeq = null;
         Storage storage = storageCache.getStorage(storageID);
         try (ZipInputStream seriesMetadataStream = openZipInputStream(storage, storagePath, studyUID)) {
@@ -725,7 +729,7 @@ class QueryServiceImpl implements QueryService {
     }
 
     private static void mkKOS(Attributes attrs, Code conceptNameCode, int seriesNumber, int instanceNumber) {
-        Attributes studyRef = attrs.getNestedDataset(Tag.CurrentRequestedProcedureEvidenceSequence);
+        Attributes studyRef =  attrs.getNestedDataset(Tag.CurrentRequestedProcedureEvidenceSequence);
         attrs.setString(Tag.SOPClassUID, VR.UI, UID.KeyObjectSelectionDocumentStorage);
         attrs.setString(Tag.SOPInstanceUID, VR.UI, UIDUtils.createUID());
         attrs.setDate(Tag.ContentDateAndTime, new Date());
@@ -752,8 +756,8 @@ class QueryServiceImpl implements QueryService {
         String uidName = UID.nameOf(cuid);
         int index = uidName.lastIndexOf(" Storage");
         return uidName.startsWith("Image", index - 5) ? "IMAGE"
-                : uidName.startsWith("Waveform", index - 8) ? "WAVEFORM"
-                : "COMPOSITE";
+            : uidName.startsWith("Waveform", index - 8) ? "WAVEFORM"
+            : "COMPOSITE";
     }
 
     private static Attributes templateIdentifier() {
@@ -856,7 +860,7 @@ class QueryServiceImpl implements QueryService {
         if (leadingCFindSCP != null) {
             if (ctx.getQueryRetrieveLevel() == QueryRetrieveLevel2.PATIENT
                     || (ctx.getQueryRetrieveLevel() == null
-                    && ctx.getSOPClassUID().equals(UID.ModalityWorklistInformationModelFind))) {
+                        && ctx.getSOPClassUID().equals(UID.ModalityWorklistInformationModelFind))) {
                 LOG.info("Leading C-FIND coercion not intended for Patient / MWL queries.");
             } else {
                 coercion = new CFindSCUAttributeCoercion(ctx.getLocalApplicationEntity(), leadingCFindSCP,
@@ -891,7 +895,7 @@ class QueryServiceImpl implements QueryService {
     @Override
     public List<String> getDistinctInstitutions(String entity) {
         return em.createNamedQuery(
-                        entity.equals(Entity.Series.name()) ? Series.FIND_DISTINCT_INSTITUTIONS : MWLItem.FIND_DISTINCT_INSTITUTIONS,
+                entity.equals(Entity.Series.name()) ? Series.FIND_DISTINCT_INSTITUTIONS : MWLItem.FIND_DISTINCT_INSTITUTIONS,
                         String.class)
                 .getResultList();
     }
@@ -912,7 +916,7 @@ class QueryServiceImpl implements QueryService {
 
         IDWithIssuer idWithIssuer = IDWithIssuer.pidOf(queryKeys);
         List<Predicate> predicates = builder.patientIDPredicates(q, patientID, patient,
-                idWithIssuer != null ? new IDWithIssuer[]{idWithIssuer} : IDWithIssuer.EMPTY,
+                idWithIssuer != null ? new IDWithIssuer[] { idWithIssuer } : IDWithIssuer.EMPTY,
                 null,
                 queryKeys,
                 queryParam);

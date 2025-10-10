@@ -52,6 +52,11 @@ import org.dcm4chee.arc.conf.SPSStatus;
 
 import java.util.*;
 
+/**
+ * @author Gunter Zeilinger <gunterze@gmail.com>
+ * @author Vrinda Nayak <vrinda.nayak@j4care.com>
+ * @since Jun 2016
+ */
 @NamedQueries({
         @NamedQuery(
                 name = MWLItem.FIND_BY_STUDY_IUID_EAGER,
@@ -169,7 +174,7 @@ import java.util.*;
 })
 @Entity
 @Table(name = "mwl_item",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"study_iuid", "sps_id"}),
+        uniqueConstraints = @UniqueConstraint(columnNames = { "study_iuid", "sps_id" }),
         indexes = {
                 @Index(columnList = "updated_time"),
                 @Index(columnList = "worklist_label"),

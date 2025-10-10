@@ -1279,7 +1279,7 @@ export class StudyComponent implements OnInit, OnDestroy, AfterContentChecked{
         const patientPk = this.service.getPatientPk(patient.attrs);
         let $this = this;
         this.confirm({
-            content: 'Are you sure you want to delete this patient?'
+            content: $localize `:@@are_you_sure_you_want_to_delete_this_patient:Are you sure you want to delete this patient?`
         }).subscribe(result => {
             if (result){
                 $this.cfpLoadingBar.start();
@@ -2790,7 +2790,7 @@ export class StudyComponent implements OnInit, OnDestroy, AfterContentChecked{
                         index++;
                     }
                     tags.splice(index, 0, '00201200');
-                    tags.push('77770010', '77771010', '77771011', '77771012', '77771013', '77771014');
+                    tags.push('77770010', '77771010', '77771011', '77771012', '77771013', '77771014','77771016');
 
                     res.forEach((studyAttrs, index) => {
                         patAttrs = {};
@@ -3079,7 +3079,6 @@ export class StudyComponent implements OnInit, OnDestroy, AfterContentChecked{
         let internal = args[0];
         let studyConfig = args[1];
         return value.filter(option=>{
-            console.log("option",option);
             if(option.value === "create_patient"
                 || option.value === "supplement_issuer"
                 || option.value === "update_charset"
